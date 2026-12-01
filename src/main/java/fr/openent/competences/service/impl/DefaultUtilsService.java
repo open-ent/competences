@@ -594,7 +594,10 @@ public class DefaultUtilsService implements UtilsService {
             params.put("structureId", structureId);
         }
 
-        String functionMatch = "WITH u MATCH (s:Structure)<-[:DEPENDS]-(pg:ProfileGroup)-[:HAS_PROFILE]->(p:Profile), (u)-[:IN]->(pg) ";
+        // Ancrage sur l'utilisateur `u` (déjà trouvé) : le chemin part de lui vers ses groupes de profil, au lieu de
+        // parcourir tous les groupes de toutes les structures puis de les rapprocher de `u`. Même résultat, mais sur un
+        // grand établissement (plusieurs centaines d'enseignants) la requête passe de plus de 12 s à une fraction de seconde.
+        String functionMatch = "WITH u MATCH (u)-[:IN]->(pg:ProfileGroup)-[:DEPENDS]->(s:Structure), (pg)-[:HAS_PROFILE]->(p:Profile) ";
 
 
         String query =

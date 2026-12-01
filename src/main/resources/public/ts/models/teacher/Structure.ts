@@ -241,6 +241,11 @@ export class Structure extends Model {
                             that.synchronized.eleves = true;
                             resolve();
                         });
+                    } else {
+                        // Autre type de compte (ex. super-administrateur) : aucun élève à charger. Sans ce `else` la
+                        // promesse ne se résolvait jamais, `Structure.sync` restait suspendu et l'écran affichait
+                        // « Chargement de l'établissement… » sans fin.
+                        resolve();
                     }
                 });
             }
