@@ -58,7 +58,9 @@ export class Classe extends DefaultClasse {
                             res.push({libelle: "cycle", id: null, id_type: -2});
                             this.periodes.load(res);
                             http().getJson(this.api.getCycle).done( async (res) => {
-                                this.id_cycle = res[0].id_cycle;
+                                // Une classe non rattachée à un cycle renvoie une liste vide (ex. 4ème-1 de la démo) :
+                                // on garde le cycle indéfini plutôt que de bloquer tout l'écran.
+                                this.id_cycle = (res && res[0]) ? res[0].id_cycle : undefined;
                                 resolve();
                             }).bind(this);
                         }).error(function () {
