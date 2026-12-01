@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import * as api from '../api';
 import { bulletinPeriodes } from '../bulletins';
 import { dateLocale } from '../locale';
-import { StructureSelect, usePeriodeLabel } from '../features/Filters';
+import { usePeriodeLabel } from '../features/Filters';
 import {
   allErrorsIgnored,
   archiveYears,
@@ -62,7 +62,6 @@ export function Exports() {
   return (
     <div className="d-flex flex-column gap-16">
       <h1 className="h3 mb-0">{t('evaluations.exports')}</h1>
-      <StructureSelect className="col-12 col-md-4" />
       {rights.exportLSU && <LsuExport />}
       {isChefEtabOrHeadTeacher(viewer) && <ArchivesExport />}
     </div>

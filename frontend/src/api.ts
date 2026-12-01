@@ -70,6 +70,12 @@ export const getActiveStructureIds = async (): Promise<string[]> =>
     )) ?? []
   ).map((s) => s.id_etablissement);
 
+/** Tous les établissements de la plateforme (super-administrateur) : `{ id, name (UAI) }`. */
+export const getAllStructures = async (): Promise<Array<{ id: string; name: string }>> =>
+  ((await getJson<Array<{ id: string; name: string; UAI?: string }>>('/directory/structure/admin/list')) ?? []).map(
+    (s) => ({ id: s.id, name: s.name + (s.UAI ? ` (${s.UAI})` : '') }),
+  );
+
 // ── Référentiels d'un établissement ──────────────────────────────────────────
 
 export const getClasses = async (structureId: string): Promise<Omit<Classe, 'services'>[]> =>

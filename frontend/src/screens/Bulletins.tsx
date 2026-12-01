@@ -8,7 +8,7 @@ import { drawDomaineChart } from '../features/bulletinGraph';
 import { graphRows } from '../graphiques';
 import { ReportModels } from '../features/ReportModels';
 import { applyModel, BULLETIN_OPTIONS, bulletinBody, bulletinPeriodes, orientationDefaultKey, PrintOptions } from '../bulletins';
-import { StructureSelect, usePeriodeLabel } from '../features/Filters';
+import { usePeriodeLabel } from '../features/Filters';
 import { isChefEtabOrHeadTeacher, sortClasses } from '../rules';
 import { levelsForCycle, sortEleves } from '../saisie';
 import { useStructure, useStructureData, useViewer } from '../structure';
@@ -234,7 +234,6 @@ export function Bulletins() {
 
       <section className="card p-16 d-flex flex-column gap-12">
         <h2 className="h6 mb-0">{t('viescolaire.utils.criterion')}</h2>
-        <StructureSelect className="col-12 col-md-4" />
         <fieldset>
           <legend className="h6">{t('viescolaire.utils.class')}</legend>
           <div className="d-flex flex-wrap gap-8">

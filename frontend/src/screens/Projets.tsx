@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import * as api from '../api';
-import { ClasseSelect, StructureSelect, usePeriodeLabel } from '../features/Filters';
+import { ClasseSelect, usePeriodeLabel } from '../features/Filters';
 import { AppreciationInput } from '../features/SaisieInputs';
 import { appreciationsByElement, elementTitle, KIND_TYPE, MAX_PROJET_APPRECIATION, ProjetKind } from '../projets';
 import { isChefEtabOrHeadTeacher, sortClasses } from '../rules';
@@ -64,7 +64,6 @@ export function Projets() {
       <section className="card p-16">
         <h2 className="h6">{t('viescolaire.utils.criterion')}</h2>
         <div className="row g-12">
-          <StructureSelect className="col-12 col-md-4" />
           <ClasseSelect
             className="col-12 col-md-4"
             label={t('viescolaire.utils.class.groupe')}

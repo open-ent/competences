@@ -952,5 +952,8 @@
   "competences.react.admin.archives.title": "Failed archive exports",
   "competences.react.bulletins.models": "Report card templates",
   "competences.react.bulletins.model.update": "Save options to this template",
-  "competences.react.bulletins.model.delete": "Delete this template"
+  "competences.react.bulletins.model.delete": "Delete this template",
+  "competences.react.structure.hint": "Only establishments where the Skills module is enabled are listed. Type part of the name or the UAI number to narrow the list. Example: “Mendès” or “0291104T”.",
+  "competences.react.structure.choose": "Choose an establishment",
+  "evaluations.structure.hint": "Only establishments where the Skills module is enabled are listed. Example: a school where the module is not enabled does not appear here."
 }

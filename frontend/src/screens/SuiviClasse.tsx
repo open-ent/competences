@@ -8,7 +8,7 @@ import * as api from '../api';
 import type { DomaineSuivi } from '../api';
 import { AppreciationsTab, MoyennesTab, PositionnementTab } from '../features/ClasseTabs';
 import { ExportSuivi } from '../features/ExportSuivi';
-import { ClasseSelect, StructureSelect, usePeriodeLabel } from '../features/Filters';
+import { ClasseSelect, usePeriodeLabel } from '../features/Filters';
 import { isChefEtabOrHeadTeacher, isValidClasse, sortClasses } from '../rules';
 import { isEvaluable, Level, levelsForCycle, sortEleves, UNEVALUATED_COLOR } from '../saisie';
 import { useStructure, useStructureData, useViewer } from '../structure';
@@ -77,7 +77,6 @@ export function SuiviClasse() {
       <section className="card p-16">
         <h2 className="h6">{t('viescolaire.utils.criterion')}</h2>
         <div className="row g-12">
-          <StructureSelect className="col-12 col-md-4" />
           <ClasseSelect
             className="col-12 col-md-4"
             label={t('viescolaire.utils.class.groupe')}

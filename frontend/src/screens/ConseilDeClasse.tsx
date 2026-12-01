@@ -7,7 +7,7 @@ import * as api from '../api';
 import { acquisRow, coefficientConflicts, conseilRights, hasDigitalSkills, isEmptyRow, moyenneGenerale } from '../conseil';
 import { BilanFinCycle } from '../features/BilanFinCycle';
 import { AvisPanel, DigitalSkillsTab, Graphiques, ProjetsEleve, Synthese, VieScolaire } from '../features/ConseilTabs';
-import { ClasseSelect, StructureSelect, usePeriodeLabel } from '../features/Filters';
+import { ClasseSelect, usePeriodeLabel } from '../features/Filters';
 import { AppreciationInput } from '../features/SaisieInputs';
 import { formatMoyenne, MAX_APPRECIATION } from '../releve';
 import { isChefEtabOrHeadTeacher, sortClasses, userHasService } from '../rules';
@@ -81,7 +81,6 @@ export function ConseilDeClasse() {
       <section className="card p-16">
         <h2 className="h6">{t('viescolaire.utils.criterion')}</h2>
         <div className="row g-12">
-          <StructureSelect className="col-12 col-md-3" />
           <ClasseSelect
             className="col-12 col-md-3"
             label={t('viescolaire.utils.class.groupe')}

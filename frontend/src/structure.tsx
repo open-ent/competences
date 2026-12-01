@@ -36,12 +36,25 @@ export function StructureProvider({ children }: { children: ReactNode }) {
   // Seuls les établissements où le module « notes » est actif sont proposés, dans l'ordre de la
   // session et sous leur nom de session (`model.ts` de l'AngularJS).
   const activeQuery = useQuery({ queryKey: ['competences', 'active-structures'], queryFn: api.getActiveStructureIds });
+  // Super-administrateur : aucun établissement n'est rattaché à son compte, on lui propose tous ceux de la
+  // plateforme (comme l'écran de paramétrage de la vie scolaire). Ex. : il choisit « Collège Mendès France
+  // (0290123A) » dans la liste au lieu de voir « Aucun établissement ».
+  const isSuperAdmin = !!(user as { functions?: Record<string, unknown> } | undefined)?.functions?.SUPER_ADMIN;
+  const allQuery = useQuery({
+    queryKey: ['competences', 'all-structures'],
+    enabled: isSuperAdmin,
+    staleTime: Infinity,
+    queryFn: () => api.getAllStructures(),
+  });
   const structures = useMemo<Structure[]>(() => {
     const active = new Set(activeQuery.data ?? []);
+    // Super-administrateur : tous les établissements de la plateforme, mais seuls ceux où le module est actif sont proposés
+    // (un établissement sans module actif ne peut pas charger l'application), comme pour les autres comptes.
+    if (isSuperAdmin && allQuery.data?.length) return allQuery.data.filter((s) => active.has(s.id));
     return (user?.structures ?? [])
       .map((id, i) => ({ id, name: user?.structureNames?.[i] ?? id }))
       .filter((s) => active.has(s.id));
-  }, [activeQuery.data, user]);
+  }, [activeQuery.data, allQuery.data, isSuperAdmin, user]);
 
   const [chosen, setStructureId] = useState('');
   const structureId = structures.some((s) => s.id === chosen) ? chosen : (structures[0]?.id ?? '');
@@ -62,9 +75,9 @@ export function StructureProvider({ children }: { children: ReactNode }) {
       setStructureId,
       rights,
       rightsLoaded: granted !== undefined,
-      isLoading: activeQuery.isLoading,
+      isLoading: activeQuery.isLoading || (isSuperAdmin && allQuery.isLoading),
     }),
-    [structures, structureId, rights, granted, activeQuery.isLoading],
+    [structures, structureId, rights, granted, activeQuery.isLoading, isSuperAdmin, allQuery.isLoading],
   );
 
   return <StructureContext.Provider value={value}>{children}</StructureContext.Provider>;

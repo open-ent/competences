@@ -13,7 +13,7 @@ import { ReleveView } from './FamilyReleve';
 import { EvaluationLibre } from '../features/EvaluationLibre';
 import { ExportSuivi } from '../features/ExportSuivi';
 import { FicheEleve } from '../features/FicheEleve';
-import { ClasseSelect, StructureSelect, usePeriodeLabel } from '../features/Filters';
+import { ClasseSelect, usePeriodeLabel } from '../features/Filters';
 import { DomaineBlock, EnseignementBlocs, Legend, VueToggle } from '../features/SuiviTree';
 import { formatDate, isChefEtabOrHeadTeacher, isValidClasse, sortClasses } from '../rules';
 import { levelsForCycle, sortEleves } from '../saisie';
@@ -96,7 +96,6 @@ export function SuiviEleve() {
       <section className="card p-16">
         <h2 className="h6">{t('viescolaire.utils.criterion')}</h2>
         <div className="row g-12">
-          <StructureSelect className="col-12 col-md-3" />
           <ClasseSelect
             className="col-12 col-md-3"
             label={t('viescolaire.utils.class.groupe')}

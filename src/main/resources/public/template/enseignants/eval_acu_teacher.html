@@ -17,6 +17,14 @@
 
 <div class="twelve cell" ng-controller="EvalAcuTeacherController">
 
+    <!-- Établissement : en tête de l'application, au-dessus du menu et du contenu, aligné à gauche. -->
+    <div class="twelve cell" ng-if="evaluations.structures.all.length > 1">
+        <label class="select" style="width: 420px; max-width: 100%; margin-bottom: 10px;">
+            <select ng-model="evaluations.structure" ng-options="structure.libelle for structure in structures.all track by structure.id"  ng-change="changeEtablissementAccueil()"></select>
+        </label>
+        <p class="small" style="margin: 0 0 10px 0; opacity: .75;"><i18n>evaluations.structure.hint</i18n></p>
+    </div>
+
     <!--  Left side nav  -->
     <div ng-include="'/competences/public/template/enseignants/menu_teacher.html'"></div>
     <!--  Content (main zone) Enseignant -->
@@ -28,9 +36,6 @@
             <div class="twelve cell ">
                 <header>
                     <button class="marginFive right-magnet" ng-if="canCreateEval()" ng-click="openCreateEval()"><i18n>evaluations.evaluation.create</i18n></button>
-                    <label class="select right-magnet" ng-if="evaluations.structures.all.length > 1">
-                        <select ng-model="evaluations.structure" ng-options="structure.libelle for structure in structures.all track by structure.id"  ng-change="changeEtablissementAccueil()"></select>
-                    </label>
                 </header>
             </div>
 

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { getEleves } from '../api';
-import { ClasseSelect, PeriodeSelect, StructureSelect } from '../features/Filters';
+import { ClasseSelect, PeriodeSelect } from '../features/Filters';
 import {
   classesWithDevoirs,
   EMPTY_SEARCH,
@@ -46,7 +46,6 @@ export function TeacherHome() {
       <div className="d-flex flex-wrap align-items-end justify-content-between gap-16">
         <h1 className="h3 mb-0">{t('home')}</h1>
         <div className="d-flex flex-wrap align-items-end gap-16">
-          <StructureSelect />
           {rights.canCreateEval && (
             <Button color="primary" variant="filled" onClick={() => navigate('/devoir/create')}>
               {t('evaluations.evaluation.create')}
@@ -54,6 +53,7 @@ export function TeacherHome() {
           )}
         </div>
       </div>
+
 
       {data.isError && <Alert type="danger">{t('competences.react.loading.error')}</Alert>}
 

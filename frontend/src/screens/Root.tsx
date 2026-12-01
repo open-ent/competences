@@ -2,6 +2,7 @@ import { AppHeader, Breadcrumb, Layout, LoadingScreen, useEdificeClient } from '
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router-dom';
 
+import { StructureSelect } from '../features/Filters';
 import { UiSwitchBanner } from '../features/UiSwitchBanner';
 import { setLanguage } from '../locale';
 import { TEACHER_MENU } from '../rights';
@@ -29,6 +30,10 @@ export function Root() {
     <StructureProvider>
       <Layout>
         <AppHeader>{currentApp && <Breadcrumb app={currentApp} />}</AppHeader>
+        {/* Établissement : en tête de l'application, au-dessus du menu et du contenu, avec recherche par saisie. */}
+        <div className="mt-16">
+          <StructureSelect />
+        </div>
         <div className="competences-layout mt-16">
           <TeacherMenu />
           <main className="min-w-0">

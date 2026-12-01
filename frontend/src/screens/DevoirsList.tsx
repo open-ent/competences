@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { DevoirActions } from '../features/DevoirActions';
-import { ClasseSelect, PeriodeSelect, SimpleSelect, StructureSelect } from '../features/Filters';
+import { ClasseSelect, PeriodeSelect, SimpleSelect } from '../features/Filters';
 import {
   canOpenDevoir,
   classesWithDevoirs,
@@ -109,6 +109,7 @@ export function DevoirsList() {
         )}
       </div>
 
+
       {data.isError && <Alert type="danger">{t('competences.react.loading.error')}</Alert>}
 
       <section className="card p-16" aria-labelledby={`${nameId}-criteria`}>
@@ -116,7 +117,6 @@ export function DevoirsList() {
           {t('viescolaire.utils.criterion')}
         </h2>
         <div className="row g-12">
-          <StructureSelect className="col-12 col-md-4" />
           <PeriodeSelect
             className="col-12 col-md-4"
             label={t('viescolaire.utils.periode')}

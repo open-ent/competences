@@ -952,5 +952,8 @@
   "competences.react.admin.archives.title": "Exports d'archives en erreur",
   "competences.react.bulletins.models": "Modèles de bulletin",
   "competences.react.bulletins.model.update": "Enregistrer les options dans ce modèle",
-  "competences.react.bulletins.model.delete": "Supprimer ce modèle"
+  "competences.react.bulletins.model.delete": "Supprimer ce modèle",
+  "competences.react.structure.hint": "Seuls les établissements où le module Compétences est activé sont proposés. Saisissez une partie du nom ou le numéro UAI pour réduire la liste. Exemple : « Mendès » ou « 0291104T ».",
+  "competences.react.structure.choose": "Choisir un établissement",
+  "evaluations.structure.hint": "Seuls les établissements où le module Compétences est activé sont listés. Exemple : un collège dont le module n'est pas activé n'apparaît pas ici."
 }

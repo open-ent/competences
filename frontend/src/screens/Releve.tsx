@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import * as api from '../api';
 import { ExportReleve } from '../features/ExportReleve';
-import { ClasseSelect, SimpleSelect, StructureSelect, usePeriodeLabel } from '../features/Filters';
+import { ClasseSelect, SimpleSelect, usePeriodeLabel } from '../features/Filters';
 import { AppreciationInput, NoteInput } from '../features/SaisieInputs';
 import {
   formatMoyenne,
@@ -101,10 +101,10 @@ export function Releve() {
         </div>
       </div>
 
+
       <section className="card p-16">
         <h2 className="h6">{t('viescolaire.utils.criterion')}</h2>
         <div className="row g-12">
-          <StructureSelect className="col-12 col-md-3" />
           <ClasseSelect
             className="col-12 col-md-3"
             label={t('viescolaire.utils.class.groupe')}

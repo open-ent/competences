@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { SearchableSelect } from '../components/SearchableSelect';
 import { sortClasses, typeGroupeKey } from '../rules';
 import { useStructure } from '../structure';
 import type { Classe, TypePeriode } from '../types';
@@ -18,24 +19,29 @@ interface SelectProps<T> {
   className?: string;
 }
 
-/** Choix de l'établissement, affiché seulement quand il y en a plusieurs. */
+/**
+ * Choix de l'établissement : en haut de l'écran, sous le titre, avec recherche par saisie (nom ou numéro UAI), comme
+ * dans le dashboard et la vie scolaire. Affiché seulement quand il y en a plusieurs. Ex. : « Mendès » ou « 0291104T »
+ * réduit les 540 établissements d'un super-administrateur à celui cherché.
+ */
 export function StructureSelect({ className }: { className?: string }) {
   const { t } = useTranslation(['competences', 'common']);
   const { structures, structureId, setStructureId } = useStructure();
-  const id = useId();
   if (structures.length < 2) return null;
   return (
-    <div className={className}>
-      <label htmlFor={id} className="form-label">
-        {t('competences.react.structure')}
-      </label>
-      <select id={id} className="form-select" value={structureId} onChange={(e) => setStructureId(e.target.value)}>
-        {structures.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.name}
-          </option>
-        ))}
-      </select>
+    <div className={className ?? 'col-12 col-md-6'} style={{ maxWidth: 520 }} data-competences-structure>
+      <SearchableSelect
+        id="competences-structure"
+        label={t('competences.react.structure')}
+        value={structureId}
+        onChange={setStructureId}
+        options={structures.map((s) => ({ value: s.id, label: s.name }))}
+        placeholder={t('competences.react.structure.choose', { defaultValue: 'Choisir un établissement' })}
+        hint={t('competences.react.structure.hint', {
+          defaultValue:
+            'Seuls les établissements où le module Compétences est activé sont proposés. Saisissez une partie du nom ou le numéro UAI pour réduire la liste. Exemple : « Mendès » ou « 0291104T ».',
+        })}
+      />
     </div>
   );
 }
