@@ -67,6 +67,8 @@ export class Structure extends Model {
     annotationsfull: [Annotation];
     releveNotes: Collection<ReleveNote>;
     isSynchronized: boolean;
+    /** Établissement de la liste proposée : visibilité et options ne sont lues qu'à sa première synchronisation. */
+    lazyOptions?: boolean;
     cycles: Array<Cycle>;
     cycle: Cycle;
     typePeriodes: Collection<TypePeriode>;
@@ -141,20 +143,10 @@ export class Structure extends Model {
             this.synchronized.enseignants = false;
         }
         let that: Structure = this;
-        http().get(`/competences/bfc/visibility/structures/${that.id}/1`)
-            .done(function (res) {
-                that.moyenneVisible = res[0].visible;
-            }.bind(this));
-        http().get(`/competences/bfc/visibility/structures/${that.id}/2`)
-            .done(function (res) {
-                that.baremeDNBvisible = res[0].visible;
-            }.bind(this));
-        structureOptionsService.getStructureOptionsIsAverageSkills(that.id).then(res =>{
-            that.options = res;
-        }).catch((err) => {
-            toasts.warning('competences.structure.options.error.get');
-            console.log(err);
-        });
+        // Dans la liste des établissements proposés à l'enseignant (`lazyOptions`), ces trois lectures ne sont faites
+        // qu'à la synchronisation de l'établissement CHOISI : sinon on lançait 3 requêtes par établissement de la
+        // liste dès l'ouverture (ex. 540 établissements = 1 620 requêtes et autant de messages d'erreur possibles).
+        if (!this.lazyOptions) this.loadOptionsAndVisibility();
 
         this.collection(NiveauCompetence, {
             sync: async function () {
@@ -377,7 +369,30 @@ export class Structure extends Model {
         });
     }
 
+    /** Visibilité de la moyenne et du barème DNB sur le BFC, et option de calcul des compétences de l'établissement. */
+    loadOptionsAndVisibility(): void {
+        let that: Structure = this;
+        http().get(`/competences/bfc/visibility/structures/${that.id}/1`)
+            .done(function (res) {
+                that.moyenneVisible = res[0].visible;
+            }.bind(this));
+        http().get(`/competences/bfc/visibility/structures/${that.id}/2`)
+            .done(function (res) {
+                that.baremeDNBvisible = res[0].visible;
+            }.bind(this));
+        structureOptionsService.getStructureOptionsIsAverageSkills(that.id).then(res =>{
+            that.options = res;
+        }).catch((err) => {
+            toasts.warning('competences.structure.options.error.get');
+            console.log(err);
+        });
+    }
+
     sync() {
+        if (this.lazyOptions) {
+            this.lazyOptions = false;
+            this.loadOptionsAndVisibility();
+        }
         return new Promise((resolve, reject) => {
             let promises : Promise<any>[] = [this.matieres.sync(), this.annotations.sync(), this.types.sync(), this.classes.sync(),
                 this.niveauCompetences.sync(), this.syncDevoirs(25), this.getDetailsOfUser(), this.syncEnseignants(), this.typePeriodes.sync(),

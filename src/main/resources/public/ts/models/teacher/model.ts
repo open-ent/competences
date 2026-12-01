@@ -78,7 +78,8 @@ export class Evaluations extends Model {
                                 if (isEtablissementActif) {
                                     let structure = {
                                         id : model.me.structures[i],
-                                        libelle : model.me.structureNames[i]
+                                        libelle : model.me.structureNames[i],
+                                        lazyOptions : true
                                     };
                                     structuresTemp.push(structure);
                                 }
