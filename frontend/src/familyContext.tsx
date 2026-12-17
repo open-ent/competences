@@ -1,9 +1,10 @@
 import { useEdificeClient } from '@open-ent/react';
 import { useQuery } from '@tanstack/react-query';
-import { createContext, ReactNode, useContext, useMemo, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import * as api from './api';
 import { FamilyChild, selfChild } from './family';
+import { pickChild, readCachedChild, readPreferredChild, rememberChild } from './parentChild';
 import { levelsForCycle } from './saisie';
 
 interface FamilyContextValue {
@@ -38,12 +39,30 @@ export function FamilyProvider({ children: content }: { children: ReactNode }) {
     const self = user ? selfChild(user as Parameters<typeof selfChild>[0]) : null;
     return self ? [self] : [];
   }, [isParent, enfantsQuery.data, user]);
-  const [chosen, setChildId] = useState('');
-  const child = children.find((c) => c.id === chosen) ?? children[0];
+  // Choix partagé avec le tableau de bord et les autres applications (préférence `parentChild`).
+  const [chosen, setChosen] = useState(() => (isParent ? (readCachedChild() ?? '') : ''));
+  const preferredQuery = useQuery({ queryKey: ['competences', 'shared-child'], queryFn: readPreferredChild, enabled: isParent, staleTime: Infinity });
+  const followed = useRef(false);
+  useEffect(() => {
+    if (followed.current || !isParent || !preferredQuery.isFetched || children.length === 0) return;
+    followed.current = true;
+    const wanted = preferredQuery.data?.childId;
+    if (wanted && children.some((c) => c.id === wanted)) setChosen(wanted);
+  }, [isParent, preferredQuery.isFetched, preferredQuery.data, children]);
+  const setChildId = useCallback(
+    (id: string) => {
+      setChosen(id);
+      if (!isParent) return;
+      const picked = children.find((c) => c.id === id);
+      rememberChild({ childId: id, structureId: picked?.idStructure });
+    },
+    [isParent, children],
+  );
+  const child = children.find((c) => c.id === pickChild(children, chosen));
 
   const value = useMemo(
     () => ({ isParent, children, child, setChildId, isLoading: isParent && enfantsQuery.isLoading, isError: isParent && enfantsQuery.isError }),
-    [isParent, children, child, enfantsQuery.isLoading, enfantsQuery.isError],
+    [isParent, children, child, setChildId, enfantsQuery.isLoading, enfantsQuery.isError],
   );
   return <FamilyContext.Provider value={value}>{content}</FamilyContext.Provider>;
 }
