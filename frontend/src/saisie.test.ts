@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  aAnnoncer,
   annotationClearsCompetences,
+  enAlerte,
+  restants,
+  seuilAlerte,
   bulkMessageKey,
   bulkTargets,
   competenceLabel,
@@ -186,4 +190,46 @@ describe('coloriage en masse', () => {
 it('libellé d’une compétence : code du domaine puis nom', () => {
   expect(competenceLabel({ code_domaine: 'D1.4', nom: ' Choisir ' })).toBe('D1.4 - Choisir');
   expect(competenceLabel({ code_domaine: null, nom: 'Seule' })).toBe('Seule');
+});
+
+describe('compteur de caractères restants', () => {
+  it('valeur nulle ou vide : toute la limite', () => {
+    expect(restants(null, 300)).toBe(300);
+    expect(restants(undefined, 300)).toBe(300);
+    expect(restants('', 300)).toBe(300);
+  });
+
+  it('les accents comptent pour un caractère', () => {
+    expect(restants('Élève très appliqué', 300)).toBe(300 - 'Élève très appliqué'.length);
+    expect(restants('é', 10)).toBe(9);
+  });
+
+  it('les retours à la ligne comptent pour un caractère', () => {
+    expect(restants('a\nb', 10)).toBe(7);
+  });
+
+  it('compte en unités UTF-16 comme maxLength (un émoji vaut 2)', () => {
+    expect(restants('😀', 10)).toBe(8);
+  });
+
+  it('ne descend jamais sous 0', () => {
+    expect(restants('x'.repeat(300), 300)).toBe(0);
+    expect(restants('x'.repeat(305), 300)).toBe(0);
+  });
+
+  it('seuil d’alerte à 10 % de la limite', () => {
+    expect(seuilAlerte(300)).toBe(30);
+    expect(seuilAlerte(150)).toBe(15);
+    expect(seuilAlerte(1500)).toBe(150);
+    expect(enAlerte(30, 300)).toBe(true);
+    expect(enAlerte(31, 300)).toBe(false);
+    expect(enAlerte(0, 300)).toBe(true);
+  });
+
+  it('annonce aux lecteurs d’écran seulement au seuil et à la limite', () => {
+    expect(aAnnoncer(30, 300)).toBe(true);
+    expect(aAnnoncer(0, 300)).toBe(true);
+    expect(aAnnoncer(29, 300)).toBe(false);
+    expect(aAnnoncer(200, 300)).toBe(false);
+  });
 });

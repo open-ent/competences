@@ -847,6 +847,8 @@
   "competences.react.suivi.detail.graph": "Graphique",
   "competences.react.suivi.evolution": "Évolution des niveaux de la compétence",
   "competences.react.fiche.eleve": "Fiche de l'élève",
+  "competences.react.appreciation.restants_one": "[[count]] caractère restant",
+  "competences.react.appreciation.restants_other": "[[count]] caractères restants",
   "competences.react.devoirs.count": "[[count]] évaluation(s)",
   "competences.react.devoirs.show.more": "Afficher plus",
   "competences.react.devoir.details": "Détails",

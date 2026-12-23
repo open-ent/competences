@@ -12,7 +12,7 @@ import { useStructure } from '../structure';
 import type { Classe, PeriodeClasse } from '../types';
 import { BarChart, RadarChart, RepartitionBars, Series } from './Charts';
 import { usePeriodeLabel } from './Filters';
-import { AppreciationInput } from './SaisieInputs';
+import { AppreciationInput, CompteurRestants } from './SaisieInputs';
 
 /** Synthèse, appréciation du CPE : 600 caractères (`LengthLimit.MAX_600`). */
 const MAX_600 = 600;
@@ -119,12 +119,14 @@ function CustomAvisModal({ onClose, onSave }: { onClose: () => void; onSave: (li
             type="text"
             className="form-control"
             maxLength={150}
+            aria-describedby="conseil-avis-compteur"
             aria-label={t('evaluations.evaluation.avis.personalize')}
             placeholder={t('evaluations.evaluation.avis.personalize')}
             value={libelle}
             onChange={(e) => setLibelle(e.target.value)}
             autoFocus
           />
+          <CompteurRestants id="conseil-avis-compteur" valeur={libelle} max={150} />
         </Modal.Body>
         <Modal.Footer>
           <Button type="button" color="tertiary" variant="ghost" onClick={onClose}>
