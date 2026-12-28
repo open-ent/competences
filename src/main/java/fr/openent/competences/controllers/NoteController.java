@@ -272,7 +272,14 @@ public class NoteController extends ControllerHelper {
                 final String idClasse = request.params().get(ID_CLASSE_KEY);
                 final String idMatiere = request.params().get(ID_MATIERE_KEY);
                 final String idPeriodeString = request.params().get(ID_PERIODE_KEY);
-                final Integer typeClasse = Integer.valueOf(request.params().get(TYPE_CLASSE_KEY));
+                final Integer typeClasse;
+                try {
+                    typeClasse = Integer.valueOf(request.params().get(TYPE_CLASSE_KEY));
+                } catch (NumberFormatException e) {
+                    // Exemple : typeClasse absent ou "abc" => 400 immédiat (avant : exception sans réponse HTTP)
+                    badRequest(request, "typeClasse must be an integer");
+                    return;
+                }
 
                 // Un élève ne lit que son relevé, un responsable que celui de ses enfants
                 final String motifRefus = ReleveAccessUtils.motifRefus(user, idEleve, idClasse, idEtablissement);
