@@ -34,8 +34,25 @@ import java.util.List;
  * Created by ledunoiss on 01/06/2017.
  */
 public class WorkflowActionUtils {
+	/**
+	 * Élève ou parent : profils qui portent {@code Viescolaire.view} via le rôle de lecture mais ne sont jamais
+	 * des gestionnaires. Exemple : un parent dont le groupe porte ce rôle ne doit pas saisir de notes.
+	 */
+	public static boolean isStudentOrRelative(UserInfos user) {
+		return user != null && ("Student".equals(user.getType()) || "Relative".equals(user.getType()));
+	}
+
+	/**
+	 * Droit {@code Viescolaire.view} détenu par un profil susceptible d'administrer (hors élève et parent).
+	 * Exemple : un personnel de direction porteur du droit passe ; un élève porteur du même droit est refusé.
+	 */
+	public static boolean hasAdminRight(UserInfos user) {
+		return user != null && !isStudentOrRelative(user) && hasRight(user, "Viescolaire.view");
+	}
+
 	public static boolean hasRight (UserInfos user, String action) {
 		List<UserInfos.Action> actions = user.getAuthorizedActions();
+		if (actions == null) return false;
 		for (UserInfos.Action userAction : actions) {
 			if (action.equals(userAction.getDisplayName())) {
 				return true;

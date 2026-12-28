@@ -12,7 +12,7 @@ import org.entcore.common.user.UserInfos;
 public class AccessStructureAdminTeacherFilter implements ResourcesProvider {
     @Override
     public void authorize(HttpServerRequest request, Binding binding, UserInfos user, Handler<Boolean> handler) {
-        boolean isAdmin = WorkflowActionUtils.hasRight(user, WorkflowActions.ADMIN_RIGHT.toString());
+        boolean isAdmin = WorkflowActionUtils.hasAdminRight(user);
         String idStructure = WorkflowActionUtils.getParamStructure(request);
         boolean isTeacher = user.getType().equals(Field.TEACHER_PROFIL);
         handler.handle(user.isADMC() || (idStructure != null  && user.getStructures().contains(idStructure) && (isAdmin || isTeacher)));

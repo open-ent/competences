@@ -15,7 +15,7 @@ public class AccessCompetencesAdminTeacherPersonnel implements ResourcesProvider
         String etablissementId = request.params().get(Field.ID_ETABLISSEMENT);
         Boolean isTeacher = Field.TEACHER_PROFIL.equals(user.getType());
         Boolean isPersonnel = Field.PERSONNEL.equals(user.getType());
-        Boolean isAdmin = WorkflowActionUtils.hasRight(user, WorkflowActions.ADMIN_RIGHT.toString());
+        Boolean isAdmin = WorkflowActionUtils.hasAdminRight(user);
         Boolean haveAccess = WorkflowActionUtils.hasRight(user, WorkflowActions.COMPETENCES_ACCESS.toString());
 
         handler.handle(

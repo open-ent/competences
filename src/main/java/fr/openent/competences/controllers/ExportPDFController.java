@@ -662,7 +662,7 @@ public class ExportPDFController extends ControllerHelper {
                         UserUtils.getUserInfos(eb, request, user -> {
                             final boolean isChefEtab;
                             if (user != null) {
-                                isChefEtab = WorkflowActionUtils.hasRight(user, WorkflowActions.ADMIN_RIGHT.toString());
+                                isChefEtab = WorkflowActionUtils.hasAdminRight(user);
                             } else {
                                 isChefEtab = false;
                             }

@@ -1088,7 +1088,7 @@ public class DefaultDevoirService extends SqlCrudService implements fr.openent.c
 
     @Override
     public void getNbNotesDevoirs(UserInfos user, Long idDevoir, Handler<Either<String, JsonArray>> handler) {
-        boolean isChefEtab = WorkflowActionUtils.hasRight(user, WorkflowActions.ADMIN_RIGHT.toString());
+        boolean isChefEtab = WorkflowActionUtils.hasAdminRight(user);
 
         WorkflowActionUtils.hasHeadTeacherRight(user, null, new JsonArray().add(idDevoir),
                 Competences.DEVOIR_TABLE, null, null, null, event -> {

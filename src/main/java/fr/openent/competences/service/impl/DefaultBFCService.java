@@ -945,7 +945,7 @@ public class DefaultBFCService extends SqlCrudService implements BFCService {
                         }
                         // on autorise si la personne est prof principal ou que c'est un chef etab
                         handler.handle(isHeadTecher ||
-                                new WorkflowActionUtils().hasRight(user, WorkflowActions.ADMIN_RIGHT.toString()));
+                                WorkflowActionUtils.hasAdminRight(user));
                     }
                 });
     }

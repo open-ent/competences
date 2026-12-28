@@ -36,7 +36,7 @@ public class AccessElementProgrammeFilter implements ResourcesProvider {
     public void authorize(final HttpServerRequest resourceRequest, Binding binding, final UserInfos user,
                           final Handler<Boolean> handler) {
 
-        boolean isAdmin = user.isADMC() || new WorkflowActionUtils().hasRight(user, WorkflowActions.ADMIN_RIGHT.toString());
+        boolean isAdmin = user.isADMC() || WorkflowActionUtils.hasAdminRight(user);
 
         if(isAdmin) {
             resourceRequest.resume();

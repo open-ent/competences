@@ -324,7 +324,7 @@ public class ElementBilanPeriodiqueController extends ControllerHelper {
             if(user != null){
                 String idUser = null;
                 List<String> idClasses = null;
-                if(!new WorkflowActionUtils().hasRight(user, WorkflowActions.ADMIN_RIGHT.toString()) &&
+                if(!WorkflowActionUtils.hasAdminRight(user) &&
                         isNotNull(Boolean.parseBoolean(request.params().get("visu")))){
                     idUser = request.params().get("idEnseignant");
                 }

@@ -347,7 +347,8 @@ export function Bulletins() {
 
       <section className="card p-16 d-flex flex-column gap-12">
         <h2 className="h6 mb-0">{t('viescolaire.utils.options')}</h2>
-        <AverageRoundingOption canEdit={!!viewer?.isAdmin} />
+        {/* Le serveur refuse tout profil autre que Personnel (AdministratorPersonnelRight) : un enseignant porteur du droit voit le réglage en lecture seule. */}
+        <AverageRoundingOption canEdit={!!viewer?.isAdmin && !!viewer?.isPersEducNat} />
         <ReportModels
           selectedId={modelId}
           print={print}

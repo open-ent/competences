@@ -64,7 +64,7 @@ public class FilterPeriodeUtils {
                                   final Integer idTypePeriode, final Handler<Boolean> handler)  {
         if(user == null) {
             handler.handle(false);
-        } else if(new WorkflowActionUtils().hasRight(user, WorkflowActions.ADMIN_RIGHT.toString())) {
+        } else if(WorkflowActionUtils.hasAdminRight(user)) {
             handler.handle(true);
         } else {
             WorkflowActionUtils.hasHeadTeacherRight(user, new JsonArray().add(idClasse), null,
