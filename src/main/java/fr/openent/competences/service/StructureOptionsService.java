@@ -1,5 +1,6 @@
 package fr.openent.competences.service;
 
+import fr.openent.competences.enums.AverageRounding;
 import fr.wseduc.webutils.Either;
 import io.vertx.core.Future;
 import io.vertx.core.Handler;
@@ -50,4 +51,19 @@ public interface StructureOptionsService extends CrudService {
      * @param handler response
      */
     void getActiveStatePresences (final String idStructure, Handler<Either<String,JsonObject>> handler);
+
+    /**
+     * Mode d'arrondi d'affichage des moyennes de l'établissement (au dixième par défaut).
+     * @param structureId structure id
+     * @return le mode (jamais null)
+     */
+    Future<AverageRounding> getAverageRounding(String structureId);
+
+    /**
+     * Enregistre le mode d'arrondi d'affichage des moyennes de l'établissement.
+     * @param structureId structure id
+     * @param mode le mode
+     * @param handler response
+     */
+    void setAverageRounding(String structureId, AverageRounding mode, Handler<Either<String, JsonObject>> handler);
 }

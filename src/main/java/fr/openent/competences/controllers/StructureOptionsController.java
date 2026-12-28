@@ -1,6 +1,7 @@
 package fr.openent.competences.controllers;
 
 import fr.openent.competences.constants.Field;
+import fr.openent.competences.enums.AverageRounding;
 import fr.openent.competences.security.AccessIfMyStructure;
 import fr.openent.competences.security.AdministratorRight;
 import fr.openent.competences.service.StructureOptionsService;
@@ -73,6 +74,36 @@ public class StructureOptionsController extends ControllerHelper {
             }
         });
 
+    }
+
+    @Get("/structure/:structureId/options/averageRounding")
+    @ApiDoc("Mode d'arrondi d'affichage des moyennes de l'établissement : TENTH, HALF ou UNIT")
+    @SecuredAction(value = "", type = ActionType.RESOURCE)
+    @ResourceFilter(AccessIfMyStructure.class)
+    public void getAverageRounding(HttpServerRequest request) {
+        structureOptionService.getAverageRounding(request.getParam(Field.STRUCTUREID))
+                .onSuccess(mode -> Renders.renderJson(request, new JsonObject().put("average_rounding", mode.name())))
+                .onFailure(err -> {
+                    log.error("[getAverageRounding] " + err.getMessage());
+                    badRequest(request, err.getMessage());
+                });
+    }
+
+    @Post("/structure/options/averageRounding")
+    @ApiDoc("Règle le mode d'arrondi d'affichage des moyennes de l'établissement (corps : structureId, average_rounding)")
+    @SecuredAction(value = "", type = ActionType.RESOURCE)
+    @ResourceFilter(AdministratorRight.class)
+    public void setAverageRounding(final HttpServerRequest request) {
+        RequestUtils.bodyToJson(request, body -> {
+            String structureId = body.getString(Field.STRUCTUREID);
+            String mode = body.getString("average_rounding");
+            if (structureId == null || !AverageRounding.isValid(mode)) {
+                badRequest(request, "structureId ou average_rounding invalide");
+                return;
+            }
+            structureOptionService.setAverageRounding(structureId, AverageRounding.fromString(mode),
+                    defaultResponseHandler(request));
+        });
     }
 
     /**

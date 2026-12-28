@@ -3,6 +3,7 @@ package fr.openent.competences.service.impl;
 import fr.openent.competences.Competences;
 import fr.openent.competences.Utils;
 import fr.openent.competences.constants.Field;
+import fr.openent.competences.enums.AverageRounding;
 import fr.openent.competences.helpers.FutureHelper;
 import fr.openent.competences.service.StructureOptionsService;
 import fr.wseduc.webutils.Either;
@@ -158,5 +159,29 @@ public class DefaultStructureOptions extends SqlCrudService implements Structure
                 " WHERE id_etablissement = ? ";
         Sql.getInstance().prepared(query, params, Competences.DELIVERY_OPTIONS, validUniqueResultHandler(eitherHandler));
 
+    }
+
+    @Override
+    public Future<AverageRounding> getAverageRounding(String structureId) {
+        Promise<AverageRounding> promise = Promise.promise();
+        String query = "SELECT average_rounding FROM " + this.resourceTable + " WHERE id_structure = ? ";
+        Sql.getInstance().prepared(query, new JsonArray().add(structureId), Competences.DELIVERY_OPTIONS,
+                validUniqueResultHandler(either -> {
+                    if (either.isLeft()) {
+                        promise.fail(either.left().getValue());
+                    } else {
+                        // Établissement sans ligne d'options : arrondi historique au dixième
+                        promise.complete(AverageRounding.fromString(either.right().getValue().getString("average_rounding")));
+                    }
+                }));
+        return promise.future();
+    }
+
+    @Override
+    public void setAverageRounding(String structureId, AverageRounding mode, Handler<Either<String, JsonObject>> handler) {
+        String query = "INSERT INTO " + this.resourceTable + " (id_structure, average_rounding) VALUES (?, ?) " +
+                "ON CONFLICT (id_structure) DO UPDATE SET average_rounding = ? ";
+        JsonArray values = new JsonArray().add(structureId).add(mode.name()).add(mode.name());
+        Sql.getInstance().prepared(query, values, SqlResult.validUniqueResultHandler(handler));
     }
 }
