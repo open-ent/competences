@@ -23,6 +23,7 @@ import fr.openent.competences.bean.*;
 import fr.openent.competences.constants.Field;
 import fr.openent.competences.enums.Common;
 import fr.openent.competences.helpers.FutureHelper;
+import fr.openent.competences.helpers.ServiceFacultatifHelper;
 import fr.openent.competences.model.*;
 import fr.openent.competences.service.*;
 import fr.wseduc.webutils.Either;
@@ -3088,6 +3089,9 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
 
                                         getMoyenneGeneraleMinMax(elevesMapObject, idPeriode, idMatieres,
                                                 servicesPromise.future().result(), annual, resultHandler);
+                                        // Les écrans affichent la mention « facultatif » sur ces matières
+                                        resultHandler.put("matieresFacultatives", new JsonArray(new ArrayList<>(
+                                                ServiceFacultatifHelper.matieresFacultatives(servicesPromise.future().result()))));
                                         //Rajout des appreciations par élèves
                                         FormateColonneFinaleReleveTotale(bigRequestPromise.future().result(), elevesMapObject,
                                                 SYNTHESE_BILAN_PERIODIQUE, idPeriode, false, "");
@@ -4066,8 +4070,14 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
 
     }
 
-    private void getMoyenneGeneraleMinMax(Map<String, JsonObject> eleveMapObject, Long idPeriode, JsonArray idMatieres,
+    /**
+     * Moyenne générale de chaque élève, puis de la classe, avec minimum et maximum.
+     * Les matières facultatives (modalité « F ») gardent leur moyenne mais ne comptent pas ici.
+     * Visibilité package : testée directement.
+     */
+    static void getMoyenneGeneraleMinMax(Map<String, JsonObject> eleveMapObject, Long idPeriode, JsonArray idMatieres,
                                           JsonArray services, Boolean annual, JsonObject resulHandler) {
+        final Set<String> matieresFacultatives = ServiceFacultatifHelper.matieresFacultatives(services);
         String moyenneLabel = Field.MOYENNE;
         moyenneLabel += (idPeriode != null) ? "Finale" : "sFinales";
         double moyenneDeMoyenne = 0.0;
@@ -4084,6 +4094,9 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
 
             for (Object idMatiere : idMatieres) {
                 String idMat = (String) idMatiere;
+                if (matieresFacultatives.contains(idMat)) {
+                    continue;
+                }
                 if (student.getValue().containsKey(moyenneLabel) && student.getValue().getJsonObject(moyenneLabel).containsKey(idMat)) {
                     JsonObject moyenneJson = student.getValue().getJsonObject(moyenneLabel);
                     if (moyenneJson.getValue(idMat) != Field.NN && moyenneJson.getValue(idMat) != "" &&

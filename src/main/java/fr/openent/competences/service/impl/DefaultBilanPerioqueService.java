@@ -6,6 +6,7 @@ import fr.openent.competences.bean.NoteDevoir;
 import fr.openent.competences.constants.Field;
 import fr.openent.competences.enums.EventType;
 import fr.openent.competences.helpers.FutureHelper;
+import fr.openent.competences.helpers.ServiceFacultatifHelper;
 import fr.openent.competences.message.MessageResponseHandler;
 import fr.openent.competences.model.Service;
 import fr.openent.competences.model.achievements.AchievementsProgress;
@@ -422,6 +423,8 @@ public class DefaultBilanPerioqueService implements BilanPeriodiqueService {
         JsonArray results = new JsonArray();
 
         String idClasse = idClasseGroups.getString(0);
+        // Matières en option facultative : exclues des moyennes générales, mention « facultatif » sur le bulletin
+        final Set<String> matieresFacultatives = ServiceFacultatifHelper.matieresFacultatives(services);
 
         // For each subject build the result
         for (Map.Entry<String, JsonObject> idMatTeachersGroups : idsMatieresIdsTeachers.entrySet()) {
@@ -440,6 +443,7 @@ public class DefaultBilanPerioqueService implements BilanPeriodiqueService {
             setSubjectByCoeficient(idMatiere, result, coefObject, idsMatLibelle, teachersInfos);
 
             result.put("idClasse", idGroupe);
+            result.put(ServiceFacultatifHelper.FACULTATIF, matieresFacultatives.contains(idMatiere));
 
             // Récupération des élements du Programme
             Promise<JsonArray> elementsProgPromise = Promise.promise();
