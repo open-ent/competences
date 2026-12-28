@@ -579,7 +579,7 @@ function FormBody({
               ))}
             </ol>
           </section>
-          {editedId !== null && <CorrigeSection idDevoir={editedId} />}
+          {devoir && <CorrigeSection idDevoir={devoir.id} />}
         </aside>
       </div>
 
