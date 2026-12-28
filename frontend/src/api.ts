@@ -10,7 +10,7 @@ import type { ProjetAppreciation, ProjetElement } from './projets';
 import type { MoyenneFinale, SubTopicService } from './releveFamille';
 import type { GraphEntry } from './graphiques';
 import type { BfcValeur, EleveEnsCpl, EnsCpl, NiveauEnsCpl } from './bfc';
-import type { ReportModel } from './bulletins';
+import type { BulletinMailReport, ReportModel } from './bulletins';
 import type { RecapEvalData, ReleveExportData, TableauData } from './releveExport';
 import type { CorrigeEnseignant, CorrigeFamille } from './corrige';
 import type { ClasseEvaluation, CompetenceEvaluation, Conversion } from './suivi';
@@ -540,6 +540,27 @@ export async function bulletinsExist(students: Array<{ id: string; idClasse: str
   });
   if (!res.ok) throw new Error(`${res.status} bulletins/exists`);
   return res.status === 201;
+}
+
+/**
+ * Envoie par e-mail aux responsables le bulletin déjà généré de chaque élève d'une classe pour
+ * une période. Le compte rendu dit qui a reçu quoi, et qui n'a pas pu être servi.
+ */
+export async function sendBulletinsByMail(body: {
+  idStructure: string;
+  idClasse: string;
+  idPeriode: number;
+  periodLabel: string;
+  idStudents: string[];
+}): Promise<BulletinMailReport> {
+  const res = await fetch('/competences/export/bulletins/mail', {
+    credentials: 'include',
+    method: 'POST',
+    headers: xsrfHeaders(),
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${res.status} export/bulletins/mail`);
+  return (await res.json()) as BulletinMailReport;
 }
 
 /**

@@ -1022,5 +1022,18 @@
   "competences.react.suivi.acquisitions.hint": "Un axe par domaine du socle, avec le niveau de l'élève de 1 (maîtrise insuffisante) à 4 (très bonne maîtrise) sur la période choisie en haut de l'écran. Exemple : cochez « Niveau final » pour voir ce que l'enseignant a posé, « Niveau atteint » pour voir le résultat des évaluations seules ; cochez les deux pour les comparer. Un domaine sans évaluation notée n'apparaît pas.",
   "competences.react.suivi.acquisitions.positionnement": "Positionnements pris en compte",
   "competences.react.suivi.acquisitions.atteint": "Niveau atteint",
-  "competences.react.suivi.acquisitions.final": "Niveau final"
+  "competences.react.suivi.acquisitions.final": "Niveau final",
+  "competences.react.bulletins.mail.title": "Envoyer les bulletins par e-mail aux responsables",
+  "competences.react.bulletins.mail.hint": "L'envoi reprend le dernier bulletin généré de chaque élève choisi pour la période : générez d'abord les bulletins. Chaque responsable ayant une adresse e-mail reçoit un message avec le bulletin en pièce jointe. Exemple : pour Léa Martin, dont la mère et le père ont une adresse, deux messages partent ; si seule la mère en a une, un seul message part, et si aucun n'en a, Léa est signalée dans le compte rendu. L'envoi doit avoir été activé pour l'établissement.",
+  "competences.react.bulletins.mail.button": "Envoyer par e-mail aux responsables",
+  "competences.react.bulletins.mail.confirm.title": "Envoyer les bulletins par e-mail",
+  "competences.react.bulletins.mail.confirm.text": "Le bulletin de [[total]] élève(s) va être envoyé aux responsables. Un message envoyé ne peut pas être rappelé.",
+  "competences.react.bulletins.mail.confirm.ok": "Envoyer",
+  "competences.react.bulletins.mail.sent": "[[messages]] message(s) envoyé(s), pour [[students]] élève(s).",
+  "competences.react.bulletins.mail.disabled": "L'envoi des bulletins par e-mail n'est pas activé pour cet établissement : rien n'est parti. Demandez à l'administrateur de l'activer.",
+  "competences.react.bulletins.mail.without.contact": "Aucun responsable n'a d'adresse e-mail pour : [[names]].",
+  "competences.react.bulletins.mail.without.bulletin": "Bulletin non généré pour cette période : [[names]]. Générez-le d'abord, puis relancez l'envoi.",
+  "competences.react.bulletins.mail.failed": "Le serveur de courrier a refusé : [[list]].",
+  "competences.react.bulletins.mail.error": "L'envoi par e-mail n'a pas pu être réalisé. Les messages déjà partis sont comptés ci-dessus.",
+  "send.bulletins.mail": "Envoyer les bulletins par e-mail aux responsables"
 }

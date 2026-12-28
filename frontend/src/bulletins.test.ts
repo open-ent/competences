@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bulletinBody, bulletinPeriodes, orientationDefaultKey, otherTeacherName, bulletinConflicts, reportModelTitleTaken, renamedModelBody } from './bulletins';
+import { bulletinBody, bulletinPeriodes, orientationDefaultKey, otherTeacherName, bulletinConflicts, reportModelTitleTaken, renamedModelBody, summarizeMailReports, mailChunks } from './bulletins';
 import type { PeriodeClasse } from './types';
 
 const p = (id_type: number, patch: Partial<PeriodeClasse> = {}): PeriodeClasse => ({
@@ -126,5 +126,44 @@ describe('renamedModelBody', () => {
     expect(body.preferencesText).toEqual({ mentionClass: 'Bien' });
     expect(body.preferencesCheckbox.moyenneClasse).toBe(true);
     expect(Object.values(body.preferencesCheckbox).filter(Boolean)).toHaveLength(1);
+  });
+});
+
+describe('envoi des bulletins par e-mail', () => {
+  const names: Record<string, string> = { e1: 'Léa Martin', e2: 'Tom Durand', e3: 'Inès Roy' };
+  const nameOf = (id: string) => names[id] ?? id;
+
+  it('compte un message par responsable et un élève par bulletin parti', () => {
+    const summary = summarizeMailReports(
+      [{ disabled: false, sent: [{ student_id: 'e1', recipients: ['a@x.invalid', 'b@x.invalid'] }, { student_id: 'e2', recipients: ['c@x.invalid'] }], withoutContact: [], withoutBulletin: [], failed: [] }],
+      nameOf,
+    );
+    expect(summary.messages).toBe(3);
+    expect(summary.students).toBe(2);
+  });
+
+  it('liste par leur nom les élèves sans responsable joignable ni bulletin, et les refus', () => {
+    const summary = summarizeMailReports(
+      [
+        { disabled: false, sent: [], withoutContact: ['e1'], withoutBulletin: [], failed: [] },
+        { disabled: false, sent: [], withoutContact: [], withoutBulletin: ['e2'], failed: [{ student_id: 'e3', recipient: 'z@x.invalid' }] },
+      ],
+      nameOf,
+    );
+    expect(summary.withoutContact).toEqual(['Léa Martin']);
+    expect(summary.withoutBulletin).toEqual(['Tom Durand']);
+    expect(summary.failed).toEqual([{ name: 'Inès Roy', recipient: 'z@x.invalid' }]);
+  });
+
+  it('retient qu’un établissement n’a pas activé l’envoi dès qu’une classe le dit', () => {
+    const empty = { sent: [], withoutContact: [], withoutBulletin: [], failed: [] };
+    expect(summarizeMailReports([{ disabled: false, ...empty }, { disabled: true, ...empty }], nameOf).disabled).toBe(true);
+    expect(summarizeMailReports([{ disabled: false, ...empty }], nameOf).disabled).toBe(false);
+  });
+
+  it('découpe une classe de plus de 100 élèves en demandes acceptées', () => {
+    const ids = Array.from({ length: 230 }, (_, i) => `e${i}`);
+    expect(mailChunks(ids).map((c) => c.length)).toEqual([100, 100, 30]);
+    expect(mailChunks([])).toEqual([]);
   });
 });

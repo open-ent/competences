@@ -12,6 +12,8 @@ export const WORKFLOW = {
   accessConseil: 'fr.openent.competences.controllers.BilanPeriodiqueController|getSuiviDesAcquisEleve',
   exportLSU: 'fr.openent.competences.controllers.LSUController|getXML',
   exportBulletins: 'fr.openent.competences.controllers.ExportPDFController|exportBulletins',
+  /** Envoyer par e-mail aux responsables le bulletin déjà généré (en plus du droit d'export). */
+  sendBulletinsMail: 'fr.openent.competences.controllers.ExportBulletinController|sendBulletinsByMail',
   /** Appréciation, positionnement et éléments du programme depuis le conseil de classe. */
   canSaveAppMatierePosiBilanPeriodique: 'fr.openent.competences.controllers.NoteController|saveAppreciationMatiereAndPositionnementWorfklow',
   /** Conseil de classe : synthèse, avis, appréciations des projets, vie scolaire. */

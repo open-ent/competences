@@ -8,7 +8,8 @@ import { drawDomaineChart } from '../features/bulletinGraph';
 import { graphRows } from '../graphiques';
 import { AverageRoundingOption } from '../features/AverageRoundingOption';
 import { ReportModels } from '../features/ReportModels';
-import { applyModel, BULLETIN_OPTIONS, bulletinBody, bulletinPeriodes, orientationDefaultKey, PrintOptions } from '../bulletins';
+import { applyModel, BULLETIN_OPTIONS, bulletinBody, bulletinPeriodes, mailChunks, orientationDefaultKey, PrintOptions, summarizeMailReports } from '../bulletins';
+import type { BulletinMailReport, BulletinMailSummary } from '../bulletins';
 import { usePeriodeLabel } from '../features/Filters';
 import { isChefEtabOrHeadTeacher, sortClasses } from '../rules';
 import { levelsForCycle, sortEleves } from '../saisie';
@@ -28,7 +29,7 @@ type Student = EleveDevoir & { idClasse: string; classeName: string };
  */
 export function Bulletins() {
   const { t } = useTranslation(['competences', 'viescolaire', 'common']);
-  const { structureId, structures, rightsLoaded, isLoading: structuresLoading } = useStructure();
+  const { structureId, structures, rights, rightsLoaded, isLoading: structuresLoading } = useStructure();
   const data = useStructureData();
   const viewer = useViewer();
   const periodeLabel = usePeriodeLabel();
@@ -45,6 +46,10 @@ export function Bulletins() {
   const [showConflicts, setShowConflicts] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'danger' | 'warning'; text: string } | null>(null);
   const [confirmDuplicate, setConfirmDuplicate] = useState(false);
+  // Envoi par e-mail aux responsables : confirmation, envoi en cours, compte rendu.
+  const [confirmMail, setConfirmMail] = useState(false);
+  const [mailBusy, setMailBusy] = useState(false);
+  const [mailResult, setMailResult] = useState<BulletinMailSummary | null>(null);
 
   // Bulletins : classes (pas les groupes) de la direction, du professeur principal ou du personnel d'éducation.
   const classes = useMemo(
@@ -179,6 +184,34 @@ export function Bulletins() {
       setMessage({ type: 'danger', text: t('competences.react.bulletins.error') });
     } finally {
       setBusy(false);
+    }
+  };
+
+  /**
+   * Envoie par e-mail, classe par classe, le dernier bulletin généré de chaque élève choisi. Un échec
+   * en cours de route n'efface pas ce qui est déjà parti : le compte rendu porte sur les envois faits.
+   */
+  const sendByMail = async () => {
+    if (!periode) return;
+    setConfirmMail(false);
+    setMailBusy(true);
+    setMailResult(null);
+    setMessage(null);
+    const reports: BulletinMailReport[] = [];
+    const names = new Map(selectedStudents.map((s) => [s.id, nameOf(s)]));
+    try {
+      const periodLabel = periodeLabel({ id: periode.id_type, type: periode.type, ordre: periode.ordre });
+      for (const classe of chosen) {
+        const ids = selectedStudents.filter((s) => s.idClasse === classe.id).map((s) => s.id);
+        for (const chunk of mailChunks(ids)) {
+          reports.push(await api.sendBulletinsByMail({ idStructure: structureId, idClasse: classe.id, idPeriode: periode.id_type, periodLabel, idStudents: chunk }));
+        }
+      }
+    } catch {
+      setMessage({ type: 'danger', text: t('competences.react.bulletins.mail.error') });
+    } finally {
+      setMailResult(summarizeMailReports(reports, (id) => names.get(id) ?? id));
+      setMailBusy(false);
     }
   };
 
@@ -489,6 +522,54 @@ export function Bulletins() {
           </Button>
         </div>
       </section>
+
+      {rights.sendBulletinsMail && (
+        <section className="card p-16 d-flex flex-column gap-12" data-bulletin-mail>
+          <h2 className="h6 mb-0">{t('competences.react.bulletins.mail.title')}</h2>
+          <p className="mb-0 text-muted">{t('competences.react.bulletins.mail.hint')}</p>
+          {mailResult && (
+            <div className="d-flex flex-column gap-8" data-bulletin-mail-result>
+              {mailResult.disabled && <Alert type="warning">{t('competences.react.bulletins.mail.disabled')}</Alert>}
+              {mailResult.messages > 0 && (
+                <Alert type="success">{t('competences.react.bulletins.mail.sent', { messages: mailResult.messages, students: mailResult.students })}</Alert>
+              )}
+              {mailResult.withoutContact.length > 0 && (
+                <Alert type="warning">{t('competences.react.bulletins.mail.without.contact', { names: mailResult.withoutContact.join(', ') })}</Alert>
+              )}
+              {mailResult.withoutBulletin.length > 0 && (
+                <Alert type="warning">{t('competences.react.bulletins.mail.without.bulletin', { names: mailResult.withoutBulletin.join(', ') })}</Alert>
+              )}
+              {mailResult.failed.length > 0 && (
+                <Alert type="danger">
+                  {t('competences.react.bulletins.mail.failed', { list: mailResult.failed.map((f) => `${f.name} (${f.recipient})`).join(', ') })}
+                </Alert>
+              )}
+            </div>
+          )}
+          <div className="d-flex justify-content-end">
+            <Button color="primary" variant="outline" isLoading={mailBusy} disabled={!periode || selectedStudents.length === 0} onClick={() => setConfirmMail(true)}>
+              {t('competences.react.bulletins.mail.button')}
+            </Button>
+          </div>
+        </section>
+      )}
+
+      {confirmMail && (
+        <Modal id="bulletin-mail-confirm" isOpen onModalClose={() => setConfirmMail(false)} size="sm">
+          <Modal.Header onModalClose={() => setConfirmMail(false)}>{t('competences.react.bulletins.mail.confirm.title')}</Modal.Header>
+          <Modal.Body>
+            <p className="mb-0">{t('competences.react.bulletins.mail.confirm.text', { total: selectedStudents.length })}</p>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button color="tertiary" variant="ghost" onClick={() => setConfirmMail(false)}>
+              {t('competences.react.cancel')}
+            </Button>
+            <Button color="primary" variant="filled" onClick={sendByMail}>
+              {t('competences.react.bulletins.mail.confirm.ok')}
+            </Button>
+          </Modal.Footer>
+        </Modal>
+      )}
 
       {showConflicts && (
         <Modal id="bulletin-conflicts" isOpen onModalClose={() => setShowConflicts(false)} size="md">
