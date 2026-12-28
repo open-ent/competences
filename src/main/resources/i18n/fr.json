@@ -955,5 +955,10 @@
   "competences.react.bulletins.model.delete": "Supprimer ce modèle",
   "competences.react.structure.hint": "Seuls les établissements où le module Compétences est activé sont proposés. Saisissez une partie du nom ou le numéro UAI pour réduire la liste. Exemple : « Mendès » ou « 0291104T ».",
   "competences.react.structure.choose": "Choisir un établissement",
-  "evaluations.structure.hint": "Seuls les établissements où le module Compétences est activé sont listés. Exemple : un collège dont le module n'est pas activé n'apparaît pas ici."
+  "evaluations.structure.hint": "Seuls les établissements où le module Compétences est activé sont listés. Exemple : un collège dont le module n'est pas activé n'apparaît pas ici.",
+  "competences.react.releve.graph.title": "Graphique des moyennes",
+  "competences.react.releve.graph.button": "Graphique de l'élève",
+  "competences.react.releve.graph.pick": "Cliquez sur le nom d'un élève pour afficher son graphique.",
+  "competences.react.releve.graph.hint": "Une moyenne sur 20 par matière : celle de l'élève et celle de la classe. Exemple : si Mathématiques affiche 14 pour l'élève et 12,5 pour la classe, l'élève est au-dessus de sa classe dans cette matière. Une matière sans note n'apparaît pas.",
+  "competences.react.releve.graph.empty": "Aucune moyenne à représenter pour cette période."
 }

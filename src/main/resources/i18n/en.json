@@ -955,5 +955,10 @@
   "competences.react.bulletins.model.delete": "Delete this template",
   "competences.react.structure.hint": "Only establishments where the Skills module is enabled are listed. Type part of the name or the UAI number to narrow the list. Example: “Mendès” or “0291104T”.",
   "competences.react.structure.choose": "Choose an establishment",
-  "evaluations.structure.hint": "Only establishments where the Skills module is enabled are listed. Example: a school where the module is not enabled does not appear here."
+  "evaluations.structure.hint": "Only establishments where the Skills module is enabled are listed. Example: a school where the module is not enabled does not appear here.",
+  "competences.react.releve.graph.title": "Average chart",
+  "competences.react.releve.graph.button": "Student chart",
+  "competences.react.releve.graph.pick": "Click a student's name to show their chart.",
+  "competences.react.releve.graph.hint": "One average out of 20 per subject: the student's and the class's. Example: if Mathematics shows 14 for the student and 12.5 for the class, the student is above the class in that subject. A subject without any grade is not shown.",
+  "competences.react.releve.graph.empty": "No average to chart for this period."
 }
