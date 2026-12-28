@@ -955,5 +955,17 @@
   "competences.react.bulletins.model.delete": "Delete this template",
   "competences.react.structure.hint": "Only establishments where the Skills module is enabled are listed. Type part of the name or the UAI number to narrow the list. Example: “Mendès” or “0291104T”.",
   "competences.react.structure.choose": "Choose an establishment",
-  "evaluations.structure.hint": "Only establishments where the Skills module is enabled are listed. Example: a school where the module is not enabled does not appear here."
+  "evaluations.structure.hint": "Only establishments where the Skills module is enabled are listed. Example: a school where the module is not enabled does not appear here.",
+  "competences.react.corrige.title": "Assessment answer key",
+  "competences.react.corrige.hint": "Upload a file (10 MB maximum). Until you publish it, only you can see it; once published, the pupils of the class and their parents open it from the assessment page. Example: upload \"answer-key-test-3.pdf\", check it, then click \"Publish the answer key\" after returning the papers.",
+  "competences.react.corrige.choose": "Choose the answer key file",
+  "competences.react.corrige.replace": "Replace the file (the new file is not published)",
+  "competences.react.corrige.state.draft": "Not published: only the teacher can see it.",
+  "competences.react.corrige.state.published": "Published: the class and parents can open it.",
+  "competences.react.corrige.publish": "Publish the answer key",
+  "competences.react.corrige.unpublish": "Withdraw publication",
+  "competences.react.corrige.remove": "Delete the answer key",
+  "competences.react.corrige.too.large": "The file \"[[name]]\" exceeds the 10 MB limit.",
+  "competences.react.corrige.error": "The operation on the answer key failed. Try again; if it continues, check the file size (10 MB maximum).",
+  "competences.react.corrige.family.title": "Answer key"
 }

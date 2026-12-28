@@ -6,6 +6,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import * as api from '../api';
 import { asSuiviEvaluation, byDateDesc, FamilyChild, resultOf } from '../family';
 import { useChildData } from '../familyContext';
+import { FamilyCorrige } from '../features/CorrigeSection';
 import { WithChild } from '../features/FamilyParts';
 import { DomaineBlock, Legend } from '../features/SuiviTree';
 import { formatDate } from '../rules';
@@ -99,6 +100,8 @@ function DevoirView({ child, data }: { child: FamilyChild; data: ReturnType<type
               {devoir.annotation && <span className="fs-6 text-muted"> ({devoir.annotation.libelle})</span>}
             </p>
           </section>
+
+          <FamilyCorrige idDevoir={devoir.id} idEleve={child.id} />
 
           {devoir.apprec_visible && (
             <section className="card p-16">

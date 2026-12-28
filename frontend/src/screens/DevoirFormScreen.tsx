@@ -25,6 +25,7 @@ import {
   TreeNode,
   viewerAsOwner,
 } from '../devoirForm';
+import { CorrigeSection } from '../features/CorrigeSection';
 import { ClasseSelect, SimpleSelect, usePeriodeLabel } from '../features/Filters';
 import { canOpenDevoir, isChefEtabOrHeadTeacher, isHeadTeacher, matieresForClasse, sortClasses } from '../rules';
 import { competenceLabel, isEndSaisie } from '../saisie';
@@ -578,6 +579,7 @@ function FormBody({
               ))}
             </ol>
           </section>
+          {editedId !== null && <CorrigeSection idDevoir={editedId} />}
         </aside>
       </div>
 

@@ -955,5 +955,17 @@
   "competences.react.bulletins.model.delete": "Supprimer ce modèle",
   "competences.react.structure.hint": "Seuls les établissements où le module Compétences est activé sont proposés. Saisissez une partie du nom ou le numéro UAI pour réduire la liste. Exemple : « Mendès » ou « 0291104T ».",
   "competences.react.structure.choose": "Choisir un établissement",
-  "evaluations.structure.hint": "Seuls les établissements où le module Compétences est activé sont listés. Exemple : un collège dont le module n'est pas activé n'apparaît pas ici."
+  "evaluations.structure.hint": "Seuls les établissements où le module Compétences est activé sont listés. Exemple : un collège dont le module n'est pas activé n'apparaît pas ici.",
+  "competences.react.corrige.title": "Corrigé de l'évaluation",
+  "competences.react.corrige.hint": "Déposez un fichier (10 Mo au plus). Tant que vous ne le publiez pas, vous seul le voyez ; une fois publié, les élèves de la classe et leurs responsables l'ouvrent depuis la fiche de l'évaluation. Exemple : déposez « corrige-controle-3.pdf », vérifiez-le, puis cliquez sur « Publier le corrigé » après avoir rendu les copies.",
+  "competences.react.corrige.choose": "Choisir le fichier du corrigé",
+  "competences.react.corrige.replace": "Remplacer le fichier (le nouveau fichier n'est pas publié)",
+  "competences.react.corrige.state.draft": "Non publié : seul l'enseignant le voit.",
+  "competences.react.corrige.state.published": "Publié : la classe et les responsables peuvent l'ouvrir.",
+  "competences.react.corrige.publish": "Publier le corrigé",
+  "competences.react.corrige.unpublish": "Retirer la publication",
+  "competences.react.corrige.remove": "Supprimer le corrigé",
+  "competences.react.corrige.too.large": "Le fichier « [[name]] » dépasse la taille maximale de 10 Mo.",
+  "competences.react.corrige.error": "L'opération sur le corrigé a échoué. Réessayez ; si le problème continue, vérifiez la taille du fichier (10 Mo au plus).",
+  "competences.react.corrige.family.title": "Corrigé"
 }
