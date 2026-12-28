@@ -78,6 +78,16 @@ describe('tableau des moyennes en CSV', () => {
   const t = (k: string) => ({ matieres: 'Matières', teachers: 'Enseignants', 'average.min': 'Moy. gén.', 'viescolaire.classe.moyenne': 'Moyenne de la classe', 'evaluations.classe.groupe': 'Classe', 'viescolaire.utils.periode': 'Période' })[k] ?? k;
   const options = { moyenneMat: true, positionnementFinal: false, averageFinal: true, statistiques: true, appreciation: false, avisConseil: false, avisOrientation: false };
 
+  it('le CSV nomme la matière facultative en toutes lettres', () => {
+    const csv = tableauMoyennesCsv(
+      { eleves: [], statistiques: { m1: { moyenne: { moyenne: 16, minimum: 15, maximum: 17 } } }, matieresFacultatives: ['m1'] },
+      [{ id: 'm1', name: 'Latin' }],
+      options,
+      { t: (k: string) => (k === 'service.facultatif' ? 'facultatif' : t(k)), classeName: '4ème-1', periodeName: 'Semestre 1', teachersOf: () => '' },
+    )!;
+    expect(csv).toContain('Matières;Latin (facultatif);Moy. gén.');
+  });
+
   it('matières notées seulement, nombres à la française, statistiques de classe', () => {
     const csv = tableauMoyennesCsv(
       {
@@ -135,6 +145,11 @@ describe('tableau des moyennes affiché', () => {
     expect(t.lignes[1].cells).toEqual(['12,5', 'NN']);
     expect(t.pied[0]).toEqual({ label: 'Moyenne', cells: ['10,75', '15'], generale: '12,25' });
     expect(t.pied[2].generale).toBe('12,5');
+  });
+  it('marque les matières facultatives sans les écarter', () => {
+    const t = moyennesTable({ ...(data as object), matieresFacultatives: ['m2'] } as never, matieres, ctx)!;
+    expect(t.matieres.map((m) => [m.id, m.facultatif])).toEqual([['m1', false], ['m2', true]]);
+    expect(moyennesTable(data, matieres, ctx)!.matieres.every((m) => !m.facultatif)).toBe(true);
   });
   it('rien à afficher sans aucune moyenne', () => {
     expect(moyennesTable({ eleves: [], statistiques: {} }, matieres, ctx)).toBeNull();

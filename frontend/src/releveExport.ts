@@ -215,6 +215,8 @@ export interface TableauData {
     avis_conseil_de_classe?: string;
     avis_conseil_orientation?: string;
   }>;
+  /** Identifiants des matières en option facultative (modalité « F ») : exclues de la moyenne générale. */
+  matieresFacultatives?: string[];
   /** Par matière, et `moyenne_generale` pour la moyenne générale. */
   statistiques: Record<string, ({ moyenne?: Stat; positionnement?: Stat } & Stat) | undefined>;
 }
@@ -236,15 +238,17 @@ export function tableauMoyennesCsv(
   const st = data.statistiques;
   const notees = matieres.filter((m) => !isNN(st[m.id]?.moyenne) || !isNN(st[m.id]?.positionnement));
   if (notees.length === 0) return null;
+  const facultatives = new Set(data.matieresFacultatives ?? []);
+  const colonne = (m: { id: string; name: string }) => (facultatives.has(m.id) ? `${m.name} (${ctx.t('service.facultatif')})` : m.name);
   const header = [ctx.t('matieres')];
   const teachers = [ctx.t('teachers')];
   for (const m of notees) {
     if (o.moyenneMat) {
-      header.push(m.name);
+      header.push(colonne(m));
       teachers.push(ctx.teachersOf(m.id));
     }
     if (o.positionnementFinal) {
-      header.push(m.name);
+      header.push(colonne(m));
       teachers.push(ctx.teachersOf(m.id));
     }
   }
@@ -290,7 +294,7 @@ export function tableauMoyennesCsv(
 
 export interface MoyennesTable {
   /** Une colonne par matière notée sur la période (hors colonne « élève » et « moyenne générale »). */
-  matieres: Array<{ id: string; name: string; teachers: string }>;
+  matieres: Array<{ id: string; name: string; teachers: string; facultatif: boolean }>;
   /** Une ligne par élève : moyenne de chaque matière puis moyenne générale. */
   lignes: Array<{ name: string; cells: string[]; generale: string }>;
   /** Moyenne, minimum, maximum de la classe, dans le même ordre de colonnes que les lignes. */
@@ -314,8 +318,9 @@ export function moyennesTable(
   if (notees.length === 0) return null;
   const stat = (m: { id: string }, field: keyof Stat) => cellText((st[m.id]?.moyenne as Stat | undefined)?.[field]);
   const generale = st.moyenne_generale as Stat | undefined;
+  const facultatives = new Set(data.matieresFacultatives ?? []);
   return {
-    matieres: notees.map((m) => ({ id: m.id, name: m.name, teachers: ctx.teachersOf(m.id) })),
+    matieres: notees.map((m) => ({ id: m.id, name: m.name, teachers: ctx.teachersOf(m.id), facultatif: facultatives.has(m.id) })),
     lignes: [...data.eleves]
       .sort((a, b) => a.displayName.localeCompare(b.displayName))
       .map((e) => ({ name: e.displayName, cells: notees.map((m) => cellText(e.moyenneFinale?.[m.id])), generale: cellText(e.moyenne_generale) })),

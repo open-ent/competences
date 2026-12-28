@@ -7,6 +7,7 @@ import fr.openent.competences.bean.NoteDevoir;
 import fr.openent.competences.constants.Field;
 import fr.openent.competences.enums.TypePDF;
 import fr.openent.competences.helpers.FutureHelper;
+import fr.openent.competences.helpers.ServiceFacultatifHelper;
 import fr.openent.competences.model.*;
 import fr.openent.competences.model.achievements.AchievementsProgress;
 import fr.openent.competences.service.*;
@@ -1867,7 +1868,7 @@ public class DefaultExportBulletinService implements ExportBulletinService{
         }
     }
 
-    private void setMoyenneAnnuelle(JsonObject eleveObject, JsonArray matieres, JsonObject params){
+    void setMoyenneAnnuelle(JsonObject eleveObject, JsonArray matieres, JsonObject params){
         if(isNull(matieres) || isNull(eleveObject) || isNull(params)){
             log.error("setMoyenneAnnuelle call with null Object ");
             return;
@@ -1876,6 +1877,10 @@ public class DefaultExportBulletinService implements ExportBulletinService{
         int sumCoef = 0;
         for(int i=0; i < matieres.size(); i++){
             JsonObject matiere = matieres.getJsonObject(i);
+            // Option facultative : la matière garde sa moyenne mais n'entre pas dans la moyenne annuelle
+            if (ServiceFacultatifHelper.estFacultative(matiere)) {
+                continue;
+            }
             Object coefMatiere = matiere.getValue("coef", "1");
 
             final Double[] moyMatiere = {0.0};
@@ -1919,7 +1924,7 @@ public class DefaultExportBulletinService implements ExportBulletinService{
         eleveObject.put(MOYENNE_ANNUELLE, moyenAnnuelle);
     }
 
-    private void setMoyenneGenerale(JsonObject eleveObject, JsonArray matieres, JsonObject params,
+    void setMoyenneGenerale(JsonObject eleveObject, JsonArray matieres, JsonObject params,
                                     Long idPeriode, String idEl, JsonArray idEleves){
         Map<String, Double> moyMap = new HashMap<>();
         Map<String, Integer> sumCoefMap = new HashMap<>();
@@ -1932,6 +1937,11 @@ public class DefaultExportBulletinService implements ExportBulletinService{
 
         for(int i=0; i < matieres.size(); i++){
             JsonObject matiere = matieres.getJsonObject(i);
+            // Option facultative : la matière garde sa moyenne mais n'entre ni dans la moyenne générale
+            // de l'élève ni dans celle de la classe
+            if (ServiceFacultatifHelper.estFacultative(matiere)) {
+                continue;
+            }
 
             Object coefMatiere = matiere.getValue("coef", "1");
             JsonObject moyenneMapPeriode = matiere.getJsonObject(NOTES_BY_PERIODE_BY_STUDENT);
@@ -2092,6 +2102,10 @@ public class DefaultExportBulletinService implements ExportBulletinService{
                             // Une matière sera affichée si on a au moins un élement sur la période
 
                             buildMatiereForSuiviAcquis(matiereJO, matiere, idPeriode, classe, achievements, params, services);
+                            if (ServiceFacultatifHelper.estFacultative(matiereJO)) {
+                                // Mention « facultatif » à côté du nom de la matière sur le bulletin
+                                matiereJO.put("facultatifLibelle", getLibelle("service.facultatif"));
+                            }
                             checkCoefficientConflict(result, matiereJO.getJsonObject(COEFFICIENT), params);
                             if(Boolean.TRUE.equals(matiereJO.getBoolean(PRINT_MATIERE_KEY))) {
                                 res.add(matiereJO);
