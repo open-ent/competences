@@ -127,6 +127,17 @@ public class DefaultNoteServiceReleveEleveTest {
         assertTrue(requetesSql.isEmpty());
     }
 
+    /** Avant correction : "IN ()" vide => erreur SQL. Maintenant : résultat vide, aucune requête. */
+    @Test
+    public void getColonneReleveTotale_liste_vide_ne_genere_pas_de_requete() {
+        List<Either<String, JsonArray>> reponses = new ArrayList<>();
+        noteService.getColonneReleveTotale(new JsonArray(), 3L, new JsonArray().add("matiere1"), null,
+                "struct1", reponses::add);
+        assertEquals(1, reponses.size());
+        assertTrue(reponses.get(0).right().getValue().isEmpty());
+        assertTrue(requetesSql.isEmpty());
+    }
+
     @Test
     public void competencesNotes_sans_eleve_ne_genere_pas_de_requete() {
         List<Either<String, JsonArray>> reponses = new ArrayList<>();
