@@ -4,7 +4,7 @@ import fr.openent.competences.Utils;
 import fr.openent.competences.constants.Field;
 import fr.openent.competences.helper.CorrigeHelper;
 import fr.openent.competences.security.AccessCorrigeEleveFilter;
-import fr.openent.competences.security.AccessEvaluationFilter;
+import fr.openent.competences.security.AccessCorrigeDevoirFilter;
 import fr.openent.competences.service.CorrigeService;
 import fr.openent.competences.service.impl.DefaultCorrigeService;
 import fr.wseduc.rs.ApiDoc;
@@ -55,7 +55,7 @@ public class CorrigeController extends ControllerHelper {
     @Get("/devoir/:idDevoir/corrige")
     @ApiDoc("Corrigé du devoir (enseignant) : nom, taille, publié ou non")
     @SecuredAction(value = "", type = ActionType.RESOURCE)
-    @ResourceFilter(AccessEvaluationFilter.class)
+    @ResourceFilter(AccessCorrigeDevoirFilter.class)
     public void get(final HttpServerRequest request) {
         Long id = idDevoir(request);
         if (id == null) { badRequest(request); return; }
@@ -67,7 +67,7 @@ public class CorrigeController extends ControllerHelper {
     @Post("/devoir/:idDevoir/corrige")
     @ApiDoc("Dépose le corrigé du devoir (max 10 Mo) ; remplace le précédent, qui repasse non publié")
     @SecuredAction(value = "", type = ActionType.RESOURCE)
-    @ResourceFilter(AccessEvaluationFilter.class)
+    @ResourceFilter(AccessCorrigeDevoirFilter.class)
     public void upload(final HttpServerRequest request) {
         final Long id = idDevoir(request);
         if (id == null) { badRequest(request); return; }
@@ -111,7 +111,7 @@ public class CorrigeController extends ControllerHelper {
     @Put("/devoir/:idDevoir/corrige/publication")
     @ApiDoc("Publie ou dépublie le corrigé : corps { published: true|false }")
     @SecuredAction(value = "", type = ActionType.RESOURCE)
-    @ResourceFilter(AccessEvaluationFilter.class)
+    @ResourceFilter(AccessCorrigeDevoirFilter.class)
     public void publish(final HttpServerRequest request) {
         final Long id = idDevoir(request);
         if (id == null) { badRequest(request); return; }
@@ -126,7 +126,7 @@ public class CorrigeController extends ControllerHelper {
     @Delete("/devoir/:idDevoir/corrige")
     @ApiDoc("Supprime le corrigé du devoir et son fichier")
     @SecuredAction(value = "", type = ActionType.RESOURCE)
-    @ResourceFilter(AccessEvaluationFilter.class)
+    @ResourceFilter(AccessCorrigeDevoirFilter.class)
     public void remove(final HttpServerRequest request) {
         final Long id = idDevoir(request);
         if (id == null) { badRequest(request); return; }
@@ -141,7 +141,7 @@ public class CorrigeController extends ControllerHelper {
     @Get("/devoir/:idDevoir/corrige/fichier")
     @ApiDoc("Ouvre le fichier du corrigé (enseignant, publié ou non)")
     @SecuredAction(value = "", type = ActionType.RESOURCE)
-    @ResourceFilter(AccessEvaluationFilter.class)
+    @ResourceFilter(AccessCorrigeDevoirFilter.class)
     public void file(final HttpServerRequest request) {
         Long id = idDevoir(request);
         if (id == null) { badRequest(request); return; }

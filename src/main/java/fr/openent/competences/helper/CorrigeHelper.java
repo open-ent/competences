@@ -16,6 +16,29 @@ public final class CorrigeHelper {
     private CorrigeHelper() {
     }
 
+    /** Issue du contrôle d'accès d'un utilisateur à la gestion du corrigé d'un devoir. */
+    public enum ManageAccess { NOT_FOUND, ALLOWED, FORBIDDEN }
+
+    /**
+     * Seuls un Enseignant ou un Personnel gèrent un corrigé : jamais un élève ni un responsable, même s'ils portent le
+     * droit d'application « Viescolaire.view ». Exemple : "Teacher" -> oui ; "Personnel" -> oui ; "Student", "Relative" -> non.
+     */
+    public static boolean isStaffType(String userType) {
+        return "Teacher".equals(userType) || "Personnel".equals(userType);
+    }
+
+    /**
+     * Décision de gestion du corrigé (dépôt, publication, suppression, lecture enseignant) : devoir inconnu -> NOT_FOUND ;
+     * sinon autorisé pour l'administration (ADMC ou « Viescolaire.view », comme les routes existantes de suppression de
+     * devoir), le propriétaire du devoir ou un utilisateur avec qui il est partagé en modification.
+     * Exemple : devoir 999999 inexistant -> NOT_FOUND ; enseignant ni propriétaire ni partagé -> FORBIDDEN.
+     */
+    public static ManageAccess manageAccess(String userType, boolean devoirExists, boolean isAdmin, boolean ownerOrShared) {
+        if (!isStaffType(userType)) return ManageAccess.FORBIDDEN;
+        if (!devoirExists) return ManageAccess.NOT_FOUND;
+        return (isAdmin || ownerOrShared) ? ManageAccess.ALLOWED : ManageAccess.FORBIDDEN;
+    }
+
     /**
      * Qui peut demander le corrigé « au nom » d'un élève : l'élève lui-même ou l'un de ses responsables.
      * Exemple : parent de l'élève A demandant A -> oui ; le même parent demandant B -> non ; élève A demandant B -> non.
