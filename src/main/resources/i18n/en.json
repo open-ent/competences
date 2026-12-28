@@ -848,6 +848,8 @@
   "competences.react.suivi.detail.graph": "Chart",
   "competences.react.suivi.evolution": "Evolution of the skill levels",
   "competences.react.fiche.eleve": "Student card",
+  "competences.react.appreciation.restants_one": "[[count]] character left",
+  "competences.react.appreciation.restants_other": "[[count]] characters left",
   "competences.react.devoirs.count": "[[count]] assessment(s)",
   "competences.react.devoirs.show.more": "Show more",
   "competences.react.devoir.details": "Details",
