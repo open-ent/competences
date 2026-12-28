@@ -955,5 +955,18 @@
   "competences.react.bulletins.model.delete": "Delete this template",
   "competences.react.structure.hint": "Only establishments where the Skills module is enabled are listed. Type part of the name or the UAI number to narrow the list. Example: “Mendès” or “0291104T”.",
   "competences.react.structure.choose": "Choose an establishment",
-  "evaluations.structure.hint": "Only establishments where the Skills module is enabled are listed. Example: a school where the module is not enabled does not appear here."
+  "evaluations.structure.hint": "Only establishments where the Skills module is enabled are listed. Example: a school where the module is not enabled does not appear here.",
+  "competences.react.bulletins.mail.title": "Email report cards to guardians",
+  "competences.react.bulletins.mail.hint": "Sending uses the latest generated report card of each selected student for the period: generate the report cards first. Each guardian with an email address receives a message with the report card attached. Example: for Léa Martin, whose mother and father both have an address, two messages are sent; if only the mother has one, a single message is sent, and if neither has one, Léa is flagged in the summary. Sending must have been enabled for the school.",
+  "competences.react.bulletins.mail.button": "Email to guardians",
+  "competences.react.bulletins.mail.confirm.title": "Email the report cards",
+  "competences.react.bulletins.mail.confirm.text": "The report card of [[total]] student(s) will be sent to their guardians. A sent message cannot be recalled.",
+  "competences.react.bulletins.mail.confirm.ok": "Send",
+  "competences.react.bulletins.mail.sent": "[[messages]] message(s) sent, for [[students]] student(s).",
+  "competences.react.bulletins.mail.disabled": "Emailing report cards is not enabled for this school: nothing was sent. Ask the administrator to enable it.",
+  "competences.react.bulletins.mail.without.contact": "No guardian has an email address for: [[names]].",
+  "competences.react.bulletins.mail.without.bulletin": "Report card not generated for this period: [[names]]. Generate it first, then send again.",
+  "competences.react.bulletins.mail.failed": "The mail server refused: [[list]].",
+  "competences.react.bulletins.mail.error": "Emailing could not be completed. Messages already sent are counted above.",
+  "send.bulletins.mail": "Email report cards to guardians"
 }
