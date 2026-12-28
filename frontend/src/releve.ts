@@ -115,3 +115,62 @@ export function yearRow(
 export function sousMatiereMoyenne(eleve: Pick<ReleveEleve, '_moyenne'>, matiereId: string, idSousMatiere: number | string): string {
   return formatMoyenne(eleve._moyenne?.[matiereId]?.[String(idSousMatiere)]?.moyenne);
 }
+
+/** Une ligne du relevé de plusieurs groupes : l'élève et les groupes sélectionnés où il figure. */
+export interface MultiGroupRow {
+  eleve: ReleveEleve;
+  /** Noms des groupes sélectionnés qui contiennent cet élève (au moins un). */
+  groupes: string[];
+}
+
+/**
+ * Fusion des relevés de plusieurs groupes (multisélection) : un élève présent dans deux groupes
+ * n'apparaît qu'une fois, avec la liste de ses groupes. Sa moyenne est celle du premier relevé
+ * où une moyenne existe — un même élève a la même moyenne sur une matière et une période, quel
+ * que soit le groupe par lequel on le lit. Lignes triées par nom puis prénom.
+ */
+export function mergeGroupReleves(entries: Array<{ groupe: string; eleves: ReleveEleve[] }>): MultiGroupRow[] {
+  const byId = new Map<string, MultiGroupRow>();
+  for (const { groupe, eleves } of entries) {
+    for (const eleve of eleves) {
+      const known = byId.get(eleve.id);
+      if (!known) {
+        byId.set(eleve.id, { eleve, groupes: [groupe] });
+        continue;
+      }
+      if (!known.groupes.includes(groupe)) known.groupes.push(groupe);
+      if ((known.eleve.moyenne === undefined || known.eleve.moyenne === null) && eleve.moyenne != null) {
+        known.eleve = { ...known.eleve, moyenne: eleve.moyenne };
+      }
+      if (known.eleve.moyenneFinale === undefined && eleve.moyenneFinale !== undefined) {
+        known.eleve = { ...known.eleve, moyenneFinale: eleve.moyenneFinale };
+      }
+    }
+  }
+  const fold = (s: string | undefined) => (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return [...byId.values()].sort(
+    (a, b) =>
+      fold(a.eleve.lastName).localeCompare(fold(b.eleve.lastName)) || fold(a.eleve.firstName).localeCompare(fold(b.eleve.firstName)),
+  );
+}
+
+/**
+ * Moyenne, note la plus basse et la plus haute de l'ensemble sélectionné, calculées sur les
+ * élèves distincts (une seule fois chacun). Le serveur ne les calcule que par groupe ; on ne
+ * recompose pas les moyennes de groupe, qui compteraient deux fois un élève présent dans deux
+ * groupes. `null` quand aucun élève n'a de moyenne.
+ */
+export function ensembleStats(
+  rows: MultiGroupRow[],
+  pick: (eleve: ReleveEleve) => number | string | null | undefined,
+): { moyenne: number; min: number; max: number } | null {
+  const values: number[] = [];
+  for (const { eleve } of rows) {
+    const raw = pick(eleve);
+    if (raw === null || raw === undefined || raw === '' || raw === NN) continue;
+    const n = typeof raw === 'number' ? raw : Number(String(raw).replace(',', '.'));
+    if (!Number.isNaN(n)) values.push(n);
+  }
+  if (values.length === 0) return null;
+  return { moyenne: values.reduce((a, b) => a + b, 0) / values.length, min: Math.min(...values), max: Math.max(...values) };
+}

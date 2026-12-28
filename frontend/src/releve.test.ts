@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  ensembleStats,
   formatMoyenne,
   isNoteLocked,
   isReleveLocked,
+  mergeGroupReleves,
   moyenneFinale,
   noteOf,
   parseMoyenneFinale,
@@ -119,5 +121,49 @@ describe('vue « Année »', () => {
     expect(byPeriode.get(1)).toEqual({ value: '18', isSet: true });
     expect(byPeriode.get(2)).toEqual({ value: '16', isSet: false });
     expect(byPeriode.get(null)).toEqual({ value: '17', isSet: true });
+  });
+});
+
+describe('relevé de plusieurs groupes', () => {
+  const e = (id: string, lastName: string, moyenne?: number | null, moyenneFinale?: string | null) => ({
+    id,
+    lastName,
+    firstName: 'A',
+    moyenne,
+    moyenneFinale,
+  });
+
+  it('fusionne les listes : un élève présent dans deux groupes apparaît une fois', () => {
+    const rows = mergeGroupReleves([
+      { groupe: '6A', eleves: [e('1', 'Durand', 12), e('2', 'Bernard', 8)] },
+      { groupe: 'Latin', eleves: [e('2', 'Bernard', 8), e('3', 'Cohen', 15)] },
+    ]);
+    expect(rows.map((r) => r.eleve.id)).toEqual(['2', '3', '1']);
+    expect(rows[0].groupes).toEqual(['6A', 'Latin']);
+    expect(rows[1].groupes).toEqual(['Latin']);
+  });
+
+  it('reprend la moyenne du groupe qui en a une', () => {
+    const rows = mergeGroupReleves([
+      { groupe: '6A', eleves: [e('1', 'Durand', null)] },
+      { groupe: 'Latin', eleves: [e('1', 'Durand', 14, '15')] },
+    ]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].eleve.moyenne).toBe(14);
+    expect(rows[0].eleve.moyenneFinale).toBe('15');
+  });
+
+  it("trie sans tenir compte des accents ni de la casse", () => {
+    const rows = mergeGroupReleves([{ groupe: 'g', eleves: [e('1', 'Zola'), e('2', 'Éluard'), e('3', 'Dupont')] }]);
+    expect(rows.map((r) => r.eleve.lastName)).toEqual(['Dupont', 'Éluard', 'Zola']);
+  });
+
+  it('calcule les statistiques sur les élèves distincts, en ignorant les moyennes absentes', () => {
+    const rows = mergeGroupReleves([
+      { groupe: '6A', eleves: [e('1', 'A', 10), e('2', 'B', 20), e('4', 'D', null)] },
+      { groupe: 'Latin', eleves: [e('2', 'B', 20), e('3', 'C', 15)] },
+    ]);
+    expect(ensembleStats(rows, (x) => x.moyenne)).toEqual({ moyenne: 15, min: 10, max: 20 });
+    expect(ensembleStats(rows, (x) => x.moyenneFinale)).toBeNull();
   });
 });
