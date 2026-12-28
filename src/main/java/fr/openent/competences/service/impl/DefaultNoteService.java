@@ -371,7 +371,9 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
         Promise<JsonArray> noteStudentPeriodPromise = Promise.promise();
         getNoteElevePeriode(userId, structureId, classIds, subjectId, periodId,
                 FutureHelper.handlerJsonArray(noteStudentPeriodPromise,
-                        String.format("[Competences@%s:: getNoteStudentPeriod] : Error during sql resquest : %s.",
+                        // Un seul argument pour un seul %s : l'ancien format à deux %s levait une
+                        // MissingFormatArgumentException et la requête HTTP restait sans réponse.
+                        String.format("[Competences@%s::getNoteStudentPeriod] : Error during sql request.",
                                 this.getClass().getSimpleName())));
         return noteStudentPeriodPromise.future();
     }
@@ -408,6 +410,11 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
     private void getNotesReleveEleves(JsonArray idsEleve, String etablissementId, String classeId,
                                       Long periodeId, Boolean withMoyenneFinale, JsonArray idsGroup,
                                       JsonArray idsMatiere, Handler<Either<String, JsonArray>> handler) {
+        // Aucun élève : pas de clause "IN ()" (erreur SQL), il n'y a simplement aucune note à lire.
+        if (idsEleve == null || idsEleve.isEmpty()) {
+            handler.handle(new Either.Right<>(new JsonArray()));
+            return;
+        }
         List<String> idEleves = idsEleve.getList();
 
         List<String> idMatieres = null;
@@ -592,6 +599,11 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                                               String matiereId, List<String> matiereIds, Long periodeId,
                                               String eleveId, List<String> idEleves, Boolean withDomaineInfo,
                                               Boolean isYear, Handler<Either<String, JsonArray>> handler) {
+        // Sans élève précis ni liste d'élèves : pas de clause "IN ()" (erreur SQL), aucune compétence-note à lire.
+        if (null == eleveId && (idEleves == null || idEleves.isEmpty())) {
+            handler.handle(new Either.Right<>(new JsonArray()));
+            return;
+        }
         StringBuilder query = new StringBuilder();
         JsonArray values = new fr.wseduc.webutils.collections.JsonArray();
 
@@ -719,6 +731,14 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
             String textError = "Error when trying to get data, selected column is not supported.";
             log.error(textError);
             handler.handle(new Either.Left<>(textError));
+            return;
+        }
+
+        // Liste d'élèves fournie mais vide (ex. relevé d'une classe sans élève) : pas de clause "IN ()"
+        // (erreur SQL), il n'y a aucune valeur à lire.
+        if (idEleves != null && idEleves.isEmpty()) {
+            handler.handle(new Either.Right<>(new JsonArray()));
+            return;
         }
 
         if(colonne.equals("appreciation_matiere_periode")){
@@ -2732,6 +2752,10 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
         if (idEleve == null) {
             studentsClassFuture = getStudentClassForExportReleve(idClasse, idPeriode, idEleves, typeClasse, elevesMapObject);
         } else {
+            // Relevé d'un seul élève (ex. idEleve=abc) : la liste des élèves lue par les requêtes de
+            // moyennes, notes et compétences doit contenir cet élève, sinon "IN ()" vide => erreur SQL.
+            idEleves.add(idEleve);
+            elevesMapObject.put(idEleve, new JsonObject().put(Field.ID, idEleve));
             studentsClassFuture = Future.succeededFuture(new JsonArray().add(idEleve));
         }
         futures.add(studentsClassFuture);
@@ -2761,7 +2785,7 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
 
         // Avec les ids des élèves de la classe, récupération des moyennes Finales , des Notes, des Competences Notes
         // et des Appreciations et des Positionnements finaux//
-        CompositeFuture.all(futures).onComplete( idElevesEvent -> {
+        CompositeFuture.all(futures).onComplete( idElevesEvent -> runSafelyReleve(handler, () -> {
             if(idElevesEvent.succeeded()) {
                 putParamSousMatiere(sousMatiereFuture.result(), params);
                 resultHandler.put(Field.TABLECONVERSIONS, tableauDeConversionFuture.result());
@@ -2829,7 +2853,7 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
 
                 Future<Boolean> isAvgSkillFuture = structureOptionsService.isAverageSkills(idEtablissement);
                 listFutures.add(isAvgSkillFuture);
-                CompositeFuture.all(listFutures).onComplete( event -> {
+                CompositeFuture.all(listFutures).onComplete( event -> runSafelyReleve(handler, () -> {
                     if(event.succeeded()) {
                         // Rajout des moyennes finales
                         FormateColonneFinaleReleve(moyennesFinalesFutures.result(), elevesMapObject,
@@ -2882,11 +2906,29 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                     } else {
                         handler.handle(new Either.Left<>(event.cause().getMessage()));
                     }
-                });
+                }));
             } else {
                 handler.handle(new Either.Left<>(idElevesEvent.cause().getMessage()));
             }
-        });
+        }));
+    }
+
+    /**
+     * Exécute un traitement asynchrone du relevé et transforme toute exception non gérée en réponse
+     * d'erreur. Sans cela, une exception levée dans un callback Vert.x est seulement journalisée et la
+     * requête HTTP reste en attente indéfiniment.
+     * Exemple : un NullPointerException dans le calcul des moyennes de idEleve=abc => handler Left(message)
+     * => réponse HTTP 400 au lieu d'une attente sans fin.
+     */
+    private void runSafelyReleve(Handler<Either<String, JsonObject>> handler, Runnable traitement) {
+        try {
+            traitement.run();
+        } catch (Exception e) {
+            log.error(String.format("[Competences@%s::getDatasReleve] unexpected error : %s",
+                    this.getClass().getSimpleName(), e.getMessage()), e);
+            handler.handle(new Either.Left<>(String.format("[Competences@%s::getDatasReleve] unexpected error : %s",
+                    this.getClass().getSimpleName(), e.getMessage())));
+        }
     }
 
     private JsonArray getAppreciationSelectedPeriod (JsonArray appreciations, Long idPeriod) {
