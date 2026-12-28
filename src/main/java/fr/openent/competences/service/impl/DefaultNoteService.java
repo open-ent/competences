@@ -791,6 +791,12 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
 
     public void getColonneReleveTotale(JsonArray idEleves, Long idPeriode, JsonArray idsMatiere, JsonArray idsClasse,
                                        String idStructure, Handler<Either<String, JsonArray>> handler){
+        // Liste d'élèves fournie mais vide (ex. classe sans élève) : pas de clause "IN ()" (erreur SQL),
+        // il n'y a aucune ligne à lire. Ex. : idEleves = [] donne un résultat [] sans requête.
+        if (idEleves != null && idEleves.isEmpty()) {
+            handler.handle(new Either.Right<>(new JsonArray()));
+            return;
+        }
         StringBuilder query = new StringBuilder();
         JsonArray values = new fr.wseduc.webutils.collections.JsonArray();
 

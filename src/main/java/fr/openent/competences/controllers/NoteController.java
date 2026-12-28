@@ -746,6 +746,16 @@ public class NoteController extends ControllerHelper {
         }
     }
 
+    /**
+     * Convertit l'identifiant de période pour les appels du bus d'événements (type Integer).
+     * Sans période (calcul sur toute l'année), la valeur reste null : getMultiTeachers l'accepte
+     * (periodId = null) alors que idPeriode.intValue() levait une NullPointerException.
+     * Ex. : 3L donne 3 ; null donne null.
+     */
+    static Integer periodeEnEntier(Long idPeriode) {
+        return idPeriode == null ? null : idPeriode.intValue();
+    }
+
     @Get("/eleve/:idEleve/moyenne")
     @SecuredAction(value = "", type = ActionType.RESOURCE)
     @ResourceFilter(AccessChildrenParentFilter.class)
@@ -761,8 +771,15 @@ public class NoteController extends ControllerHelper {
                     String idClasse = request.params().get(Field.IDCLASSE);
                     String idMatiere = request.params().get(Field.IDMATIERE);
                     Long idPeriode = null;
-                    if(request.params().get(Field.IDPERIODE) != null)
-                        idPeriode = Long.valueOf(request.params().get(Field.IDPERIODE));
+                    if(request.params().get(Field.IDPERIODE) != null) {
+                        try {
+                            idPeriode = Long.valueOf(request.params().get(Field.IDPERIODE));
+                        } catch (NumberFormatException e) {
+                            // Ex. idPeriode=null ou idPeriode=undefined envoyé par le front : 400 au lieu d'une requête sans réponse
+                            Renders.badRequest(request, "idPeriode must be a number");
+                            return;
+                        }
+                    }
 
                     Long[] idDevoirsArray = new Long[idDevoirsList.size()];
 
@@ -791,7 +808,7 @@ public class NoteController extends ControllerHelper {
                     //Récupération des Multi-teachers
                     Promise<JsonArray> multiTeachingPromise = Promise.promise();
                     utilsService.getMultiTeachers(idEtablissement,
-                            new JsonArray().add(idClasse), idPeriode.intValue(), FutureHelper.handler(multiTeachingPromise));
+                            new JsonArray().add(idClasse), periodeEnEntier(idPeriode), FutureHelper.handler(multiTeachingPromise));
 
                     //Récupération des Sous-Matières
                     Future<List<SubTopic>> subTopicCoefFuture = utilsService.getSubTopicCoeff(idEtablissement, idClasse);
