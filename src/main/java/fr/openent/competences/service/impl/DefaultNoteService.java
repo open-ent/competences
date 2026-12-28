@@ -323,7 +323,7 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
         query.append("SELECT devoirs.id as id_devoir, devoirs.date, devoirs.coefficient, devoirs.diviseur, devoirs.owner, ")
                 .append(" devoirs.ramener_sur, devoirs.is_evaluated, devoirs.id_periode, devoirs.id_sousmatiere,")
                 .append(" devoirs.id_matiere, devoirs.id_etablissement, rel_devoirs_groupes.id_groupe, notes.valeur, ")
-                .append(" notes.id, notes.id_eleve, services.coefficient as coef , type.formative,")
+                .append(" notes.id, notes.id_eleve, COALESCE(coef_periode.coefficient, services.coefficient) as coef , type.formative,")
                 // Famille de la période du devoir (4 = période spécifique : brevet blanc…), hors moyenne annuelle.
                 .append(" rel_periode.type AS type_periode")
                 .append(" FROM ").append(this.schema).append(Field.DEVOIRS_TABLE)
@@ -340,6 +340,10 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                 .append(Competences.VSCO_SCHEMA).append(".services ")
                 .append(" ON (rel_devoirs_groupes.id_groupe = services.id_groupe ")
                 .append(" AND devoirs.owner = services.id_enseignant AND devoirs.id_matiere = services.id_matiere) ")
+                // Coefficient propre à la période du devoir (ex. « Brevet blanc »), sinon celui du service.
+                .append(" LEFT JOIN ").append(Competences.VSCO_SCHEMA).append(".service_periode_coefficient coef_periode ")
+                .append(" ON (coef_periode.id_groupe = services.id_groupe AND coef_periode.id_enseignant = services.id_enseignant ")
+                .append(" AND coef_periode.id_matiere = services.id_matiere AND coef_periode.id_type_periode = devoirs.id_periode) ")
                 .append(" WHERE devoirs.id_etablissement = ? ")
                 .append(" AND devoirs.id_matiere = ? ")
                 .append((null != periodeId) ? " AND devoirs.id_periode = ? " : "")
@@ -2124,7 +2128,7 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                     //Récupération des Services
                     Promise<JsonArray> servicesPromise = Promise.promise();
                     utilsService.getServices(idEtablissement,
-                            idsGroups, FutureHelper.handler(servicesPromise));
+                            idsGroups, idPeriode.longValue(), FutureHelper.handler(servicesPromise));
 
                     //Récupération des Multi-teachers
                     Promise<JsonArray> multiTeachingPromise = Promise.promise();
@@ -2795,7 +2799,7 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                 //Récupération des Services
                 Promise<Object> servicesPromise = Promise.promise();
                 utilsService.getServices(idEtablissement,
-                        new JsonArray().add(idClasse), FutureHelper.handlerJsonArray(servicesPromise));
+                        new JsonArray().add(idClasse), idPeriode, FutureHelper.handlerJsonArray(servicesPromise));
 
                 Future<List<SubTopic>> subTopicCoefFuture = utilsService.getSubTopicCoeff(idEtablissement, idClasse);
 
@@ -2920,14 +2924,14 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                             formate(tableauDeConversionPromise, tableauEvent));
 
                     Promise<JsonArray> formatedServicePromise = Promise.promise();
-                    utilsService.getServices(idEtablissement, idGroups, event -> {
+                    utilsService.getServices(idEtablissement, idGroups, idPeriode, event -> {
                         formate(formatedServicePromise, event);
                     });
 
                     //Récupération des Services
                     Promise<JsonArray> servicesPromise = Promise.promise();
                     utilsService.getServices(idEtablissement,
-                            idGroups, FutureHelper.handler(servicesPromise));
+                            idGroups, idPeriode, FutureHelper.handler(servicesPromise));
 
                     //Récupération des Multi-teachers
                     Promise<JsonArray> multiTeachingPromise = Promise.promise();

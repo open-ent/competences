@@ -74,6 +74,15 @@ public interface UtilsService {
     Future<JsonArray> getServices(final String structureId, final JsonArray classIs);
 
     /**
+     * Services dont le coefficient est celui de la période {@code idPeriode} (type de période, ex. « Brevet blanc ») :
+     * la surcharge du service pour cette période si elle existe, sinon le coefficient du service. {@code null} : sans période.
+     */
+    Future<JsonArray> getServices(final String structureId, final JsonArray classIs, final Long idPeriode);
+
+    /** Idem {@link #getServices(String, JsonArray, Long)} avec un rappel. */
+    void getServices(final String idEtablissement, final JsonArray idClasse, final Long idPeriode, Handler<Either<String, JsonArray>> handler);
+
+    /**
      * @deprecated @link{#getServices(final String structureId, final JsonArray classIs)}
      * @param idEtablissement
      * @param idClasse

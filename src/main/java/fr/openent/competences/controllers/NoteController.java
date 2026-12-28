@@ -770,7 +770,7 @@ public class NoteController extends ControllerHelper {
                     //Récupération des Services
                     Promise<JsonArray> servicesPromise = Promise.promise();
                     utilsService.getServices(idEtablissement,
-                            new JsonArray().add(idClasse), FutureHelper.handler(servicesPromise));
+                            new JsonArray().add(idClasse), finalIdPeriode, FutureHelper.handler(servicesPromise));
 
                     //Récupération des Multi-teachers
                     Promise<JsonArray> multiTeachingPromise = Promise.promise();

@@ -221,6 +221,19 @@ public class DefaultUtilsService implements UtilsService {
      * @return future JsonArray
      */
     public Future<JsonArray> getServices(final String structureId, final JsonArray idsClass){
+        return getServices(structureId, idsClass, (Long) null);
+    }
+
+    @Override
+    public void getServices(final String idEtablissement, final JsonArray idClasse, final Long idPeriode,
+                            Handler<Either<String, JsonArray>> handler) {
+        getServices(idEtablissement, idClasse, idPeriode)
+                .onSuccess(results -> handler.handle(new Either.Right<String, JsonArray>(results)))
+                .onFailure(error -> handler.handle(new Either.Left<String, JsonArray>(error.getMessage())));
+    }
+
+    @Override
+    public Future<JsonArray> getServices(final String structureId, final JsonArray idsClass, final Long idPeriode){
         Promise promiseService = Promise.promise();
 
         JsonObject action = new JsonObject()
@@ -228,6 +241,10 @@ public class DefaultUtilsService implements UtilsService {
                 .put(Field.IDSTRUCTURE, structureId)
                 .put(Field.AIDGROUPE, idsClass)
                 .put(Field.EVALUABLE, true);
+        if (idPeriode != null) {
+            // Le coefficient renvoyé est celui de la période (surcharge du service), sinon celui du service.
+            action.put("idPeriode", idPeriode);
+        }
         eb.request(Competences.VIESCO_BUS_ADDRESS, action, DELIVERY_OPTIONS,handlerToAsyncHandler(message -> {
             JsonObject body = message.body();
             if (OK.equals(body.getString(STATUS))) {

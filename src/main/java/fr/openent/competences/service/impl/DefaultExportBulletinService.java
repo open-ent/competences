@@ -2835,7 +2835,7 @@ public class DefaultExportBulletinService implements ExportBulletinService{
                     generateImagesFromPathForBulletin(params,vertx,imgPromise);
                     Utils.getElevesClasse(eb, idClasse, idPeriode, listStudentsPromise);
                     utilsService.getServices(structureId,
-                            new JsonArray(groupIds),FutureHelper.handlerJsonArray(servicesPromise));
+                            new JsonArray(groupIds), idPeriode, FutureHelper.handlerJsonArray(servicesPromise));
                     utilsService.getAllMultiTeachers(structureId,
                             new JsonArray(groupIds), FutureHelper.handlerJsonArray(multiTeachingPromise));
 

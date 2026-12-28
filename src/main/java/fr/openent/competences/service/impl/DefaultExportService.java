@@ -1902,7 +1902,7 @@ public class DefaultExportService implements ExportService {
                     utilsService.getSubTopicCoeff(structureId, idGroupClasse).onComplete(subTopicCoefPromise);
                     futuresList.add(subTopicCoefPromise.future());
 
-                    utilsService.getServices(structureId, idGroupClasse, FutureHelper.handler(servicesPromise));
+                    utilsService.getServices(structureId, idGroupClasse, periodId, FutureHelper.handler(servicesPromise));
                     futuresList.add(servicesPromise.future());
 
                     // devoirs de l'eleve (avec ses notes) sous forme d'objet JSON
