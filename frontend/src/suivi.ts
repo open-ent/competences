@@ -341,3 +341,56 @@ export function evolutionPoints(evals: Array<Pick<CompetenceEvaluation, 'evaluat
     .map((e) => ({ date: e.evaluation_date, label: e.evaluation_libelle, value: e.evaluation, formative: !!e.formative }))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
+
+// ── Graphique des acquisitions ───────────────────────────────────────────────
+
+/**
+ * Le « positionnement » pris en compte dans le graphique des acquisitions : le niveau ATTEINT
+ * (meilleur niveau obtenu aux évaluations, ou leur moyenne selon l'établissement) ou le niveau FINAL
+ * (celui posé par l'enseignant quand il existe, sinon le niveau atteint). Ce sont les deux niveaux
+ * que le suivi affiche déjà sous chaque compétence.
+ */
+export type Positionnement = 'atteint' | 'final';
+
+/** Un domaine et ses sous-domaines, réduit à ce que le graphique utilise. */
+export interface DomaineArbre {
+  id: number;
+  libelle: string;
+  codification: string;
+  niveau: number;
+  domaines?: DomaineArbre[];
+}
+
+/** Les identifiants d'un domaine et de tous ses sous-domaines. */
+export function domaineIds(domaine: Pick<DomaineArbre, 'id' | 'domaines'>): Set<number> {
+  const ids = new Set<number>([domaine.id]);
+  for (const child of domaine.domaines ?? []) for (const id of domaineIds(child)) ids.add(id);
+  return ids;
+}
+
+/**
+ * Un point par domaine de premier niveau : le niveau sur 4 (1 = maîtrise insuffisante … 4 = très bonne
+ * maîtrise) pour chaque positionnement demandé, `null` quand le domaine n'a aucune évaluation notée.
+ * Les évaluations formatives ne comptent jamais, comme dans le suivi.
+ */
+export function acquisitionsParDomaine(
+  domaines: DomaineArbre[],
+  evals: CompetenceEvaluation[],
+  table: Conversion[],
+  options: { average: boolean; isYear: boolean },
+  positionnements: Positionnement[],
+): Array<{ id: number; label: string; values: Record<Positionnement, number | null> }> {
+  const counted = evals.filter((e) => !e.formative);
+  return domaines
+    .filter((d) => d.niveau === 1)
+    .map((d) => {
+      const ids = domaineIds(d);
+      const own = counted.filter((e) => ids.has(e.id_domaine));
+      const level = (p: Positionnement) => {
+        if (!positionnements.includes(p)) return null;
+        const n = niveauOf(own, table, { ...options, onlyNote: p === 'atteint', isYear: p === 'atteint' ? false : options.isYear });
+        return n < 0 ? null : n + 1;
+      };
+      return { id: d.id, label: `${d.codification} - ${d.libelle}`, values: { atteint: level('atteint'), final: level('final') } };
+    });
+}

@@ -960,5 +960,10 @@
   "competences.react.releve.graph.button": "Graphique de l'élève",
   "competences.react.releve.graph.pick": "Cliquez sur le nom d'un élève pour afficher son graphique.",
   "competences.react.releve.graph.hint": "Une moyenne sur 20 par matière : celle de l'élève et celle de la classe. Exemple : si Mathématiques affiche 14 pour l'élève et 12,5 pour la classe, l'élève est au-dessus de sa classe dans cette matière. Une matière sans note n'apparaît pas.",
-  "competences.react.releve.graph.empty": "Aucune moyenne à représenter pour cette période."
+  "competences.react.releve.graph.empty": "Aucune moyenne à représenter pour cette période.",
+  "competences.react.suivi.acquisitions.title": "Graphique des acquisitions",
+  "competences.react.suivi.acquisitions.hint": "Un axe par domaine du socle, avec le niveau de l'élève de 1 (maîtrise insuffisante) à 4 (très bonne maîtrise) sur la période choisie en haut de l'écran. Exemple : cochez « Niveau final » pour voir ce que l'enseignant a posé, « Niveau atteint » pour voir le résultat des évaluations seules ; cochez les deux pour les comparer. Un domaine sans évaluation notée n'apparaît pas.",
+  "competences.react.suivi.acquisitions.positionnement": "Positionnements pris en compte",
+  "competences.react.suivi.acquisitions.atteint": "Niveau atteint",
+  "competences.react.suivi.acquisitions.final": "Niveau final"
 }

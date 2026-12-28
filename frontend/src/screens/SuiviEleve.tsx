@@ -10,6 +10,7 @@ import type { FamilyChild } from '../family';
 import { useChildData } from '../familyContext';
 import { BulletinView } from './FamilyBulletin';
 import { ReleveView } from './FamilyReleve';
+import { AcquisitionsGraph } from '../features/AcquisitionsGraph';
 import { EvaluationLibre } from '../features/EvaluationLibre';
 import { ExportSuivi } from '../features/ExportSuivi';
 import { FicheEleve } from '../features/FicheEleve';
@@ -348,6 +349,8 @@ function SuiviCompetences({
       {error && <Alert type="danger">{t('competences.react.saisie.save.error')}</Alert>}
 
       <Legend levels={levels} />
+
+      {table.length > 0 && <AcquisitionsGraph domaines={domainesQuery.data ?? []} evaluations={evaluations} table={table} options={blockProps.options} />}
 
       {libre && (
         <EvaluationLibre
