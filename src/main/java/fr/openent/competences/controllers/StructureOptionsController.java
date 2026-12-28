@@ -3,7 +3,9 @@ package fr.openent.competences.controllers;
 import fr.openent.competences.constants.Field;
 import fr.openent.competences.enums.AverageRounding;
 import fr.openent.competences.security.AccessIfMyStructure;
+import fr.openent.competences.security.AdministratorPersonnelRight;
 import fr.openent.competences.security.AdministratorRight;
+import fr.openent.competences.security.utils.WorkflowActionUtils;
 import fr.openent.competences.service.StructureOptionsService;
 import fr.openent.competences.service.impl.DefaultStructureOptions;
 import fr.wseduc.rs.ApiDoc;
@@ -92,18 +94,24 @@ public class StructureOptionsController extends ControllerHelper {
     @Post("/structure/options/averageRounding")
     @ApiDoc("Règle le mode d'arrondi d'affichage des moyennes de l'établissement (corps : structureId, average_rounding)")
     @SecuredAction(value = "", type = ActionType.RESOURCE)
-    @ResourceFilter(AdministratorRight.class)
+    @ResourceFilter(AdministratorPersonnelRight.class)
     public void setAverageRounding(final HttpServerRequest request) {
-        RequestUtils.bodyToJson(request, body -> {
+        UserUtils.getUserInfos(eb, request, user -> RequestUtils.bodyToJson(request, body -> {
             String structureId = body.getString(Field.STRUCTUREID);
             String mode = body.getString("average_rounding");
             if (structureId == null || !AverageRounding.isValid(mode)) {
                 badRequest(request, "structureId ou average_rounding invalide");
                 return;
             }
+            // Le filtre a contrôlé l'établissement de l'URL ; le corps doit désigner le même (ADMC excepté).
+            if (user == null || !AdministratorPersonnelRight.isSameStructure(user.isADMC(), user.getStructures(),
+                    WorkflowActionUtils.getParamStructure(request), structureId)) {
+                unauthorized(request, "établissement différent de celui de l'utilisateur");
+                return;
+            }
             structureOptionService.setAverageRounding(structureId, AverageRounding.fromString(mode),
                     defaultResponseHandler(request));
-        });
+        }));
     }
 
     /**
