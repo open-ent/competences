@@ -165,7 +165,7 @@ function PeriodePicker({
         <option value="">—</option>
         {periodes.map((p) => (
           <option key={keyOf(p)} value={keyOf(p)}>
-            {label({ id: p.id === null ? null : p.id_type, type: p.type ?? 0, ordre: p.ordre })}
+            {label({ id: p.id === null ? null : p.id_type, type: p.type ?? 0, ordre: p.ordre, libelle: p.libelle })}
           </option>
         ))}
       </select>
@@ -538,7 +538,7 @@ function YearView({ classe, matiereId, periodes }: ViewProps & { periodes: Perio
             <th scope="col">{t('student')}</th>
             {ordered.map((p) => (
               <th key={p.id_type} scope="col" className="text-center">
-                {label({ id: p.id_type, type: p.type, ordre: p.ordre })}
+                {label({ id: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle })}
               </th>
             ))}
             <th scope="col" className="text-center">{t('viescolaire.utils.annee')}</th>

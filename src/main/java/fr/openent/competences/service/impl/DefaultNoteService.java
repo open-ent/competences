@@ -323,10 +323,13 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
         query.append("SELECT devoirs.id as id_devoir, devoirs.date, devoirs.coefficient, devoirs.diviseur, devoirs.owner, ")
                 .append(" devoirs.ramener_sur, devoirs.is_evaluated, devoirs.id_periode, devoirs.id_sousmatiere,")
                 .append(" devoirs.id_matiere, devoirs.id_etablissement, rel_devoirs_groupes.id_groupe, notes.valeur, ")
-                .append(" notes.id, notes.id_eleve, services.coefficient as coef , type.formative")
+                .append(" notes.id, notes.id_eleve, services.coefficient as coef , type.formative,")
+                // Famille de la période du devoir (4 = période spécifique : brevet blanc…), hors moyenne annuelle.
+                .append(" rel_periode.type AS type_periode")
                 .append(" FROM ").append(this.schema).append(Field.DEVOIRS_TABLE)
                 .append(" INNER JOIN ").append(this.schema).append(Field.TYPE)
                 .append(" ON ").append(Field.TYPE).append(".id = ").append(DEVOIRS_TABLE).append(".id_type")
+                .append(" LEFT JOIN viesco.rel_type_periode rel_periode ON rel_periode.id = devoirs.id_periode")
                 .append(" LEFT JOIN ")
                 .append(this.schema).append(Field.NOTES_TABLE)
                 .append(" ON devoirs.id = notes.id_devoir ")
@@ -1112,6 +1115,8 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                 continue;
             }
             Long id_periode = note.getLong(Field.ID_PERIODE);
+            // Les devoirs d'une période spécifique ne comptent que dans leur période, pas dans l'année.
+            boolean isSpecificPeriod = isSpecificPeriodType(note.getInteger("type_periode"));
             String id_eleve = note.getString(Field.ID_ELEVE);
             Long id_sousMatiere = note.getLong(ID_SOUS_MATIERE);
             String id_groupe = note.getString(Field.ID_GROUPE);
@@ -1139,7 +1144,9 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                 //ajouter la note à la période correspondante et à l'année pour l'élève
                 if (note.getString(Field.ID_ELEVE).equals(idEleve)) {
                     utilsService.addToMap(id_periode, notesByDevoirByPeriode.get(id_periode), noteDevoir);
-                    utilsService.addToMap(null, notesByDevoirByPeriode.get(null), noteDevoir);
+                    if (!isSpecificPeriod) {
+                        utilsService.addToMap(null, notesByDevoirByPeriode.get(null), noteDevoir);
+                    }
                     if (id_sousMatiere != null)
                         utilsService.addToMap(id_periode.toString(), id_sousMatiere, notesByDevoirByPeriodeBySousMat,
                                 noteDevoir);
@@ -1147,14 +1154,23 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
 
                 //ajouter la note à la période correspondante et à l'année pour toute la classe
                 utilsService.addToMap(id_periode, notesByDevoirByPeriodeClasse.get(id_periode), noteDevoir);
-                utilsService.addToMap(null, notesByDevoirByPeriodeClasse.get(null), noteDevoir);
+                if (!isSpecificPeriod) {
+                    utilsService.addToMap(null, notesByDevoirByPeriodeClasse.get(null), noteDevoir);
+                }
                 if (isNotNull(id_sousMatiere)) {
                     utilsService.addToMap(id_sousMatiere, notesClasseBySousMat.get(id_periode), noteDevoir);
-                    utilsService.addToMap(id_sousMatiere, notesClasseBySousMat.get(null), noteDevoir);
+                    if (!isSpecificPeriod) {
+                        utilsService.addToMap(id_sousMatiere, notesClasseBySousMat.get(null), noteDevoir);
+                    }
                 }
             }
 
         }
+    }
+
+    /** Famille 4 de {@code viesco.rel_type_periode} : période spécifique (brevet blanc, bac blanc…). */
+    static boolean isSpecificPeriodType(Integer typePeriode) {
+        return Integer.valueOf(4).equals(typePeriode);
     }
 
     private NoteDevoir setNoteDevoir(List<Service> services, JsonArray multiTeachers, JsonObject note, Long id_periode, Long id_sousMatiere) {

@@ -64,7 +64,7 @@ export function FamilyCriteria({
         >
           {periodes.map((p) => (
             <option key={p.id_type} value={p.id_type}>
-              {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre })}
+              {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle })}
             </option>
           ))}
           <option value="">{t('viescolaire.utils.annee')}</option>

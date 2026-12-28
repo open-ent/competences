@@ -102,7 +102,7 @@ function BilanView({ child, data }: { child: FamilyChild; data: ReturnType<typeo
             <select id={periodeId} className="form-select" value={encode(choice)} onChange={(e) => setChoice(decode(e.target.value))}>
               {data.periodes.map((p) => (
                 <option key={p.id_type} value={p.id_type}>
-                  {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre })}
+                  {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle })}
                 </option>
               ))}
               <option value="annee">{t('viescolaire.utils.annee')}</option>

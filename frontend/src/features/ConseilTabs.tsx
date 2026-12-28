@@ -152,7 +152,7 @@ export function Synthese({ classe, periode, eleveId, periodes, editable }: Ctx &
   const data = query.data;
   const current = avisSynthesePeriode(data, periode.id_type);
   const libelleAvis = (id: number | null) => data.libelleAvis.find((a) => a.id === id)?.libelle ?? '—';
-  const label = (p: PeriodeClasse) => periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre });
+  const label = (p: PeriodeClasse) => periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle });
 
   return (
     <section className="card p-16 d-flex flex-column gap-8">
@@ -337,7 +337,7 @@ export function VieScolaire({
   const ligne = lignes.find((l) => l.id_periode === periode.id_type)!;
   const label = (l: EvenementLigne) => {
     const p = periodes.find((x) => x.id_type === l.id_periode);
-    return p ? periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre }) : t('viescolaire.utils.annee');
+    return p ? periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle }) : t('viescolaire.utils.annee');
   };
   const run = async (write: () => Promise<unknown>, invalidate: unknown[]) => {
     try {
@@ -507,7 +507,7 @@ export function Graphiques({ classe, periode, eleveId, periodes }: Ctx) {
 
   const comparison = (kind: 'matiere' | 'domaine', title: string, value: (r: ReturnType<typeof graphRows>[number]) => number | null, max: number, step: number) => {
     const byPeriode = chosen.map((p, i) => ({
-      label: periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre }),
+      label: periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle }),
       rows: graphRows((comparisonQueries[i * 2 + (kind === 'domaine' ? 1 : 0)]?.data as never) ?? []),
     }));
     const { categories, series } = comparisonSeries(byPeriode, value);
@@ -560,7 +560,7 @@ export function Graphiques({ classe, periode, eleveId, periodes }: Ctx) {
                 }
               />
               <label htmlFor={`graph-compare-${p.id_type}`} className="form-check-label">
-                {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre })}
+                {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle })}
               </label>
             </div>
           ))}

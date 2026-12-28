@@ -50,6 +50,8 @@ export interface BulletinPeriode {
   id_type: number;
   type: number;
   ordre: number;
+  /** Nom d'une période spécifique (brevet blanc…), absent pour année, semestre, trimestre. */
+  libelle?: string | null;
   classes: string[];
 }
 
@@ -59,7 +61,7 @@ export function bulletinPeriodes(periodesByClasse: Map<string, PeriodeClasse[]>)
   for (const [classeId, periodes] of periodesByClasse) {
     for (const p of periodes) {
       if (p.id === null) continue;
-      const entry = byType.get(p.id_type) ?? { id_type: p.id_type, type: p.type, ordre: p.ordre, classes: [] };
+      const entry = byType.get(p.id_type) ?? { id_type: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle, classes: [] };
       entry.classes.push(classeId);
       byType.set(p.id_type, entry);
     }

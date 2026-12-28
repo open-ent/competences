@@ -96,8 +96,8 @@ export const getTypes = async (structureId: string): Promise<TypeDevoir[]> =>
   (await getJson<TypeDevoir[]>(`/competences/types?idEtablissement=${structureId}`)) ?? [];
 
 /** Types de période, complétés de l'entrée « Année » (`id: null`) comme le faisait l'AngularJS. */
-export const getTypePeriodes = async (): Promise<TypePeriode[]> => [
-  ...((await getJson<TypePeriode[]>('/viescolaire/periodes/types')) ?? []),
+export const getTypePeriodes = async (structureId?: string): Promise<TypePeriode[]> => [
+  ...((await getJson<TypePeriode[]>(`/viescolaire/periodes/types${structureId ? `?idEtablissement=${structureId}` : ''}`)) ?? []),
   { id: null, type: 0 },
 ];
 

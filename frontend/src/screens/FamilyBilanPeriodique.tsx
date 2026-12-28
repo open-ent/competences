@@ -68,7 +68,7 @@ function BilanPeriodiqueView({ child, data }: { child: FamilyChild; data: Return
         <select id={periodeId} className="form-select" style={{ maxWidth: 280 }} value={periode ?? ''} onChange={(e) => setPeriode(Number(e.target.value))}>
           {data.periodes.map((p) => (
             <option key={p.id_type} value={p.id_type}>
-              {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre })}
+              {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle })}
             </option>
           ))}
         </select>

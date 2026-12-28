@@ -56,7 +56,7 @@ export function BulletinView({ child, data, teacher }: { child: FamilyChild; dat
           <select id={periodeId} className="form-select" value={periode ?? ''} onChange={(e) => setPeriode(Number(e.target.value))}>
             {data.periodes.map((p) => (
               <option key={p.id_type} value={p.id_type}>
-                {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre })}
+                {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle })}
               </option>
             ))}
           </select>

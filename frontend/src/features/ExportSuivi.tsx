@@ -74,7 +74,7 @@ export function ExportSuivi({
         const tableau = await api.getTableauMoyennes(structureId, classe, matieres.map((m) => m.id), idPeriode);
         const teachersOf = (matiereId: string) =>
           [...new Set(data.devoirs.filter((d) => d.id_groupe === classe.id && d.id_matiere === matiereId).map((d) => (d as { teacher?: string }).teacher).filter(Boolean))].join('  ');
-        const periodeName = periode ? periodeLabel({ id: periode.id_type, type: periode.type, ordre: periode.ordre }) : t('viescolaire.utils.annee');
+        const periodeName = periode ? periodeLabel({ id: periode.id_type, type: periode.type, ordre: periode.ordre, libelle: periode.libelle }) : t('viescolaire.utils.annee');
         const content = tableau
           ? tableauMoyennesCsv(tableau, matieres, { ...tab, averageFinal: moy.withMoyGeneraleByEleve, statistiques: moy.withMoyMinMaxByMat }, { t, classeName: classe.name, periodeName, teachersOf })
           : null;
