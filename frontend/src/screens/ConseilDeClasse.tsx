@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import * as api from '../api';
-import { acquisRow, coefficientConflicts, conseilRights, hasDigitalSkills, isEmptyRow, moyenneGenerale } from '../conseil';
+import { acquisRow, coefficientConflicts, conseilRights, hasDigitalSkills, isEmptyRow, moyennesGenerales } from '../conseil';
 import { BilanFinCycle } from '../features/BilanFinCycle';
 import { AvisPanel, DigitalSkillsTab, Graphiques, ProjetsEleve, Synthese, VieScolaire } from '../features/ConseilTabs';
 import { ClasseSelect, usePeriodeLabel } from '../features/Filters';
@@ -270,6 +270,8 @@ function SuiviAcquis({
 
   if (rows.length === 0) return <Alert type="info">{t('competences.react.conseil.empty')}</Alert>;
 
+  const generales = moyennesGenerales(rows.map(({ row }) => row));
+
   return (
     <section className="card p-16 d-flex flex-column gap-12">
       <h3 className="h5 mb-0">{t('evaluation.bilan.periodique.suivi.acquis')}</h3>
@@ -292,7 +294,10 @@ function SuiviAcquis({
             {rows.map(({ row }) => (
               <tr key={row.idMatiere}>
                 <th scope="row" className="fw-normal">
-                  <div className="fw-bold">{row.libelle}</div>
+                  <div className="fw-bold">
+                    {row.libelle}
+                    {row.facultatif && <span className="badge text-bg-secondary ms-8 fw-normal" data-facultatif>{t('service.facultatif')}</span>}
+                  </div>
                   <div className="small text-muted">{row.teachers.join(', ')}</div>
                 </th>
                 <td>
@@ -355,13 +360,19 @@ function SuiviAcquis({
               <th scope="row" colSpan={3}>
                 {t('competences.react.conseil.moyenne.generale')}
               </th>
-              <td className="text-center fw-bold">{formatMoyenne(moyenneGenerale(rows.map(({ row }) => row.moyenneEleve)))}</td>
-              <td className="text-center fw-bold">{formatMoyenne(moyenneGenerale(rows.map(({ row }) => row.moyenneClasse)))}</td>
+              <td className="text-center fw-bold">{formatMoyenne(generales.eleve)}</td>
+              <td className="text-center fw-bold">{formatMoyenne(generales.classe)}</td>
               <td colSpan={2} />
             </tr>
           </tfoot>
         </table>
       </div>
+
+      {rows.some(({ row }) => row.facultatif) && (
+        <p className="small text-muted mb-0" data-facultatif-note>
+          {t('competences.react.conseil.facultatif.note')}
+        </p>
+      )}
 
       {confirmClear && (
         <Modal id="conseil-clear-appreciation" isOpen onModalClose={() => setConfirmClear(null)} size="sm">

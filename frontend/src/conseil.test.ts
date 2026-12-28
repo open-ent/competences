@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { acquisRow, AcquisRaw, isEmptyRow, moyenneGenerale, coefficientConflicts } from './conseil';
+import { acquisRow, AcquisRaw, isEmptyRow, moyenneGenerale, moyennesGenerales, coefficientConflicts } from './conseil';
 
 const table = [
   { valmin: 3.5, valmax: 4, ordre: 4, libelle: 'TB' },
@@ -162,5 +162,26 @@ describe('coefficientConflicts', () => {
   });
   it('un seul coefficient ou aucun : pas de conflit', () => {
     expect(coefficientConflicts([{ ...base, libelleMatiere: 'Histoire', coefficient: { '1': { libelleMatiere: 'Histoire' } } }, { ...base, libelleMatiere: 'Arts' }])).toEqual([]);
+  });
+});
+
+describe('matières facultatives (ticket 8, parité PRONOTE)', () => {
+  const ligne = (id: string, facultatif: boolean, eleve: number | string, classe: number | string) =>
+    ({ ...acquisRow(raw({ id_matiere: id, facultatif }), 1, table), moyenneEleve: eleve, moyenneClasse: classe });
+
+  it('lit la marque « facultatif » du serveur, faux par défaut', () => {
+    expect(acquisRow(raw({ facultatif: true }), 1, table).facultatif).toBe(true);
+    expect(acquisRow(raw(), 1, table).facultatif).toBe(false);
+  });
+  it('18 en latin facultatif et 10 en mathématiques : moyenne générale de 10, la classe suit la même règle', () => {
+    const rows = [ligne('latin', true, 18, 15), ligne('maths', false, 10, 12)];
+    expect(moyennesGenerales(rows)).toEqual({ eleve: '10.00', classe: '12.00' });
+  });
+  it('sans matière facultative, rien ne change', () => {
+    const rows = [ligne('latin', false, 18, 15), ligne('maths', false, 10, 12)];
+    expect(moyennesGenerales(rows)).toEqual({ eleve: '14.00', classe: '13.50' });
+  });
+  it('seulement des matières facultatives : « NN »', () => {
+    expect(moyennesGenerales([ligne('latin', true, 18, 15)])).toEqual({ eleve: 'NN', classe: 'NN' });
   });
 });

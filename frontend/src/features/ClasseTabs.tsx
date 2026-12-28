@@ -85,6 +85,7 @@ export function MoyennesTab({ classe, periode }: Props) {
             {table.matieres.map((m) => (
               <th key={m.id} scope="col">
                 <div>{m.name}</div>
+                {m.facultatif && <div className="small fw-normal fst-italic" data-facultatif>{t('service.facultatif')}</div>}
                 <div className="small fw-normal text-muted">{m.teachers}</div>
               </th>
             ))}
@@ -118,6 +119,11 @@ export function MoyennesTab({ classe, periode }: Props) {
           ))}
         </tfoot>
       </table>
+      {table.matieres.some((m) => m.facultatif) && (
+        <p className="small text-muted mt-8 mb-0" data-facultatif-note>
+          {t('competences.react.conseil.facultatif.note')}
+        </p>
+      )}
     </div>
   );
 }
