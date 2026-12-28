@@ -1112,9 +1112,12 @@ public class NoteController extends ControllerHelper {
                                                                         utilsService.addToMap(id_periode,
                                                                                 notesByDevoirByPeriode.get(id_periode),
                                                                                 noteDevoir);
-                                                                        utilsService.addToMap(null,
-                                                                                notesByDevoirByPeriode.get(null),
-                                                                                noteDevoir);
+                                                                        // Année : une période spécifique n'y compte pas.
+                                                                        if (!DefaultNoteService.isSpecificPeriodType(note.getInteger("type_periode"))) {
+                                                                            utilsService.addToMap(null,
+                                                                                    notesByDevoirByPeriode.get(null),
+                                                                                    noteDevoir);
+                                                                        }
                                                                     }
                                                                 }
                                                             }

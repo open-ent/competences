@@ -1881,11 +1881,13 @@ public class DefaultExportBulletinService implements ExportBulletinService{
             final Double[] moyMatiere = {0.0};
             JsonArray moyennes = matiere.getJsonArray(MOYENNES);
             JsonArray moyennesFinales = matiere.getJsonArray("moyennesFinales");
+            // Périodes spécifiques (brevet blanc…) : exclues de la moyenne annuelle (ex. [9] : la période 9 est ignorée).
+            JsonArray periodesSpecifiques = matiere.getJsonArray("periodes_specifiques", new JsonArray());
             ArrayList<Long> periodes = new ArrayList<>();
             moyennesFinales.forEach(moyenneFinale -> {
                 JsonObject moyenneFinaleJson = (JsonObject) moyenneFinale;
                 Long periode = moyenneFinaleJson.getLong("id_periode");
-                if(periode != null && !periodes.contains(periode)){
+                if(periode != null && !periodes.contains(periode) && !periodesSpecifiques.contains(periode)){
                     if(!moyenneFinaleJson.getValue("moyenneFinale").equals(NN)){
                         moyMatiere[0] += moyenneFinaleJson.getDouble("moyenneFinale");
                         periodes.add(periode);
@@ -1895,7 +1897,7 @@ public class DefaultExportBulletinService implements ExportBulletinService{
             moyennes.forEach(moyenne -> {
                 JsonObject moyenneJson = (JsonObject) moyenne;
                 Long periode = moyenneJson.getLong("id");
-                if(periode != null && !periodes.contains(periode)){
+                if(periode != null && !periodes.contains(periode) && !periodesSpecifiques.contains(periode)){
                     if(!moyenneJson.getValue("moyenne").equals(NN)){
                         moyMatiere[0] += safeGetDouble(moyenneJson,"moyenne");
                         periodes.add(periode);
