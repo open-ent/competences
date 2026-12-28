@@ -27,6 +27,7 @@ import fr.openent.competences.helpers.NoteControllerHelper;
 import fr.openent.competences.importservice.ExercizerImportNote;
 import fr.openent.competences.model.*;
 import fr.openent.competences.model.importservice.ExercizerStudent;
+import fr.openent.competences.security.utils.ReleveAccessUtils;
 import fr.openent.competences.security.*;
 import fr.openent.competences.security.utils.FilterPeriodeUtils;
 import fr.openent.competences.security.utils.FilterUserUtils;
@@ -272,6 +273,14 @@ public class NoteController extends ControllerHelper {
                 final String idMatiere = request.params().get(ID_MATIERE_KEY);
                 final String idPeriodeString = request.params().get(ID_PERIODE_KEY);
                 final Integer typeClasse = Integer.valueOf(request.params().get(TYPE_CLASSE_KEY));
+
+                // Un élève ne lit que son relevé, un responsable que celui de ses enfants
+                final String motifRefus = ReleveAccessUtils.motifRefus(user, idEleve, idClasse, idEtablissement);
+                if (motifRefus != null) {
+                    log.warn("[Competences@getNoteElevePeriode] accès refusé à " + user.getUserId() + " : " + motifRefus);
+                    forbidden(request, motifRefus);
+                    return;
+                }
 
                 new FilterUserUtils(user, eb).validateMatiere(request, idEtablissement, idMatiere, false,
                         hasAccessToMatiere -> {
