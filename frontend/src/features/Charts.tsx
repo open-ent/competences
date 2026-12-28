@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
+import { radarVertices } from '../graphiques';
+
 /*
  * Graphiques du conseil de classe, dessinés en SVG : bâtons groupés et radar. Pas de bibliothèque
  * de graphiques — l'AngularJS embarquait chart.js pour ces deux seuls usages. Chaque graphique est
@@ -163,7 +165,7 @@ export function RadarChart(props: ChartProps) {
         {series.map((s) => (
           <polygon
             key={s.label}
-            points={s.values.map((v, i) => point(i, v ?? 0).join(',')).join(' ')}
+            points={radarVertices(s.values, point)}
             fill={s.color}
             fillOpacity={0.2}
             stroke={s.color}

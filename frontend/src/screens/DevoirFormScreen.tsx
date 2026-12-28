@@ -25,6 +25,7 @@ import {
   TreeNode,
   viewerAsOwner,
 } from '../devoirForm';
+import { CorrigeSection } from '../features/CorrigeSection';
 import { ClasseSelect, SimpleSelect, usePeriodeLabel } from '../features/Filters';
 import { canOpenDevoir, isChefEtabOrHeadTeacher, isHeadTeacher, matieresForClasse, sortClasses } from '../rules';
 import { competenceLabel, isEndSaisie } from '../saisie';
@@ -453,7 +454,7 @@ function FormBody({
                       <option value="">—</option>
                       {periodes.map((p) => (
                         <option key={p.id_type} value={p.id_type}>
-                          {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre })}
+                          {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle })}
                         </option>
                       ))}
                     </select>
@@ -578,6 +579,7 @@ function FormBody({
               ))}
             </ol>
           </section>
+          {devoir && <CorrigeSection idDevoir={devoir.id} />}
         </aside>
       </div>
 

@@ -1639,7 +1639,7 @@ public class DefaultDevoirService extends SqlCrudService implements fr.openent.c
                     matieres.addAll(matieresFuture.result());
                     groups.addAll(groupsFuture.result());
 
-                    Future<JsonArray> servicesFuture = utilsService.getServices(structureId, groups);
+                    Future<JsonArray> servicesFuture = utilsService.getServices(structureId, groups, periodId);
                     Future<JsonArray> multiTeachersFuture =  utilsService.getMultiTeachers(structureId, groups,
                             periodId != null ? periodId.intValue() : null);
 
@@ -1822,7 +1822,7 @@ public class DefaultDevoirService extends SqlCrudService implements fr.openent.c
                 JsonArray groups = groupsPromise.future().result();
 
                 Promise<JsonArray> servicesPromise = Promise.promise();
-                utilsService.getServices(idEtablissement, groups,
+                utilsService.getServices(idEtablissement, groups, idPeriode,
                         servicesEvent -> formate(servicesPromise, servicesEvent)
                 );
 
@@ -2018,7 +2018,11 @@ public class DefaultDevoirService extends SqlCrudService implements fr.openent.c
                 JsonArray matiereDevoirs = matiereJO.getJsonArray("devoirs");
                 matiereDevoirs.forEach(matiereDevoir -> {
                     JsonObject matiereDevoirJson = (JsonObject) matiereDevoir;
-                    if (matiereDevoirJson.containsKey("note") && !matiereDevoirJson.getBoolean(Field.FORMATIVE) ) {
+                    // Vue année (idPeriod null) : un devoir d'une période spécifique (famille 4) n'entre pas dans la moyenne.
+                    boolean excludedFromYear = idPeriod == null
+                            && DefaultNoteService.isSpecificPeriodType(matiereDevoirJson.getInteger("_periode_type"));
+                    if (matiereDevoirJson.containsKey("note") && !matiereDevoirJson.getBoolean(Field.FORMATIVE)
+                            && !excludedFromYear) {
                         if (matiereDevoirJson.getValue("id_sousmatiere") != null) {
                             AtomicReference<Double> coeff = new AtomicReference<>(1.d);
                             Matiere matiere = new Matiere(matiereDevoirJson.getString("id_matiere"));

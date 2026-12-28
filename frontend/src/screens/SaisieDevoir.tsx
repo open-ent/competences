@@ -1,16 +1,21 @@
 import { Alert, Button, LoadingScreen, Modal } from '@open-ent/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import * as api from '../api';
+import { planCollage } from '../collage';
+import type { CollagePlan } from '../collage';
+import { CollageTableur } from '../features/CollageTableur';
 import { FicheEleve } from '../features/FicheEleve';
 import { usePeriodeLabel } from '../features/Filters';
 import { ImportNotes } from '../features/ImportNotes';
 import { PrintDevoir } from '../features/PrintDevoir';
 import { AppreciationInput, NoteInput } from '../features/SaisieInputs';
 import { gridKeyDown } from '../gridNav';
+import { avecNiveau, casesAPrefiller, chargerNiveauxParDefaut, enregistrerNiveauxParDefaut } from '../niveauxParDefaut';
+import type { NiveauxParDefaut } from '../niveauxParDefaut';
 import { dateLocale } from '../locale';
 import { formatDate, isChefEtabOrHeadTeacher, isHeadTeacher } from '../rules';
 import {
@@ -301,6 +306,57 @@ function SaisieView(props: SaisieViewProps) {
   const [printing, setPrinting] = useState(false);
   const [importing, setImporting] = useState(false);
   const viewerId = useViewer()?.userId ?? '';
+  const [collage, setCollage] = useState(false);
+  const [defaults, setDefaults] = useState<NiveauxParDefaut>(() => chargerNiveauxParDefaut(viewerId, devoir.id));
+
+  const collageOptions = useMemo(
+    () => ({
+      eleves,
+      isEvaluated: devoir.is_evaluated,
+      diviseur: devoir.diviseur,
+      annotations,
+      levels,
+      competenceIds: competences.map((c) => c.id_competence),
+    }),
+    [eleves, devoir.is_evaluated, devoir.diviseur, annotations, levels, competences],
+  );
+  const planFor = useCallback(
+    (lignes: Parameters<typeof planCollage>[0]) => planCollage(lignes, notesByEleve, annotations, devoir.is_evaluated, isExcluded),
+    // `isExcluded` ne dépend que de `notesByEleve`, `annotations` et `devoir`, déjà listés.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [notesByEleve, annotations, devoir.is_evaluated],
+  );
+
+  /** Écrit un collage confirmé : d'abord les notes et annotations, puis tous les niveaux en une fois. */
+  const applyCollage = async (plan: CollagePlan) => {
+    await run(async () => {
+      for (const n of plan.notes) await api.applyNoteWrite(devoir.id, n.eleveId, n.write);
+      if (plan.niveaux.length > 0) await api.saveCompetenceNotes(plan.niveaux.map((c) => ({ ...c, id_devoir: devoir.id })));
+    });
+    setInfo(t('competences.react.collage.done', { count: plan.lignesAppliquees }));
+  };
+
+  /** Remplit les cases encore vides avec le niveau par défaut de chaque compétence. */
+  const prefill = async (niveaux: NiveauxParDefaut) => {
+    const targets = casesAPrefiller(niveaux, eleves.map((e) => e.id), grid, isExcluded);
+    if (targets.length === 0) return;
+    await run(() => api.saveCompetenceNotes(targets.map((c) => ({ ...c, id_devoir: devoir.id }))));
+    setInfo(t('competences.react.default.level.filled', { count: targets.length }));
+  };
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (prefilled.current || locked || levels.length === 0) return;
+    prefilled.current = true;
+    void prefill(defaults);
+    // Une seule fois, à l'ouverture de la saisie.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const chooseDefault = async (competenceId: number, value: number | null) => {
+    const next = avecNiveau(defaults, competenceId, value);
+    setDefaults(next);
+    enregistrerNiveauxParDefaut(viewerId, devoir.id, next);
+    if (value !== null) await prefill({ [competenceId]: value });
+  };
 
   return (
     <div className="d-flex flex-column gap-16">
@@ -316,6 +372,11 @@ function SaisieView(props: SaisieViewProps) {
               {t('competences.import.notes.title')}
             </Button>
           )}
+          {(devoir.is_evaluated || (hasCompetences && levels.length > 0)) && (
+            <Button color="secondary" variant="outline" onClick={() => setCollage(true)} disabled={locked}>
+              {t('competences.react.collage.open')}
+            </Button>
+          )}
           <Button color="secondary" variant="outline" onClick={() => setPrinting(true)}>
             {t('competences.react.print')}
           </Button>
@@ -328,6 +389,16 @@ function SaisieView(props: SaisieViewProps) {
         </div>
       </div>
 
+      {collage && (
+        <CollageTableur
+          options={collageOptions}
+          competences={competences}
+          levels={levels}
+          plan={planFor}
+          onClose={() => setCollage(false)}
+          onApply={applyCollage}
+        />
+      )}
       {importing && <ImportNotes devoir={devoir} onClose={() => setImporting(false)} onImported={() => void props.onRefresh()} />}
       {printing && <PrintDevoir devoirId={devoir.id} hasCompetences={hasCompetences} userId={viewerId} onClose={() => setPrinting(false)} />}
       {locked && <Alert type="warning">{t('evaluations.devoir.uncancelable')}</Alert>}
@@ -369,7 +440,7 @@ function SaisieView(props: SaisieViewProps) {
               <dt>{t('viescolaire.utils.periode')}</dt>
               <dd>
                 {props.periode
-                  ? periodeLabel({ id: props.periode.id_type, type: props.periode.type, ordre: props.periode.ordre })
+                  ? periodeLabel({ id: props.periode.id_type, type: props.periode.type, ordre: props.periode.ordre, libelle: props.periode.libelle })
                   : '—'}
               </dd>
               <dt>{t('date')}</dt>
@@ -473,6 +544,24 @@ function SaisieView(props: SaisieViewProps) {
                               disabled={locked}
                               onChange={() => setSelectedCompetences((s) => toggle(s, c.id_competence))}
                             />
+                            {levels.length > 0 && (
+                              <select
+                                className="form-select form-select-sm"
+                                style={{ minWidth: 72 }}
+                                aria-label={t('competences.react.default.level.label', { name: competenceLabel(c) })}
+                                title={t('competences.react.default.level.hint')}
+                                value={defaults[c.id_competence] ?? ''}
+                                disabled={locked}
+                                onChange={(e) => void chooseDefault(c.id_competence, e.target.value === '' ? null : Number(e.target.value))}
+                              >
+                                <option value="">{t('competences.react.default.level.none')}</option>
+                                {levels.map((l) => (
+                                  <option key={l.value} value={l.value}>
+                                    {l.lettre || l.ordre}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
                           </label>
                         </th>
                       ))}

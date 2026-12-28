@@ -73,8 +73,12 @@ public class DevoirController extends ControllerHelper {
     private final CompetencesService competencesService;
     private final UtilsService utilsService;
     private EventStore eventStore;
+    private final org.entcore.common.storage.Storage storage;
+    private final fr.openent.competences.service.CorrigeService corrigeService =
+            new fr.openent.competences.service.impl.DefaultCorrigeService();
 
-    public DevoirController(EventBus eb, EventStore eventStore) {
+    public DevoirController(EventBus eb, EventStore eventStore, org.entcore.common.storage.Storage storage) {
+        this.storage = storage;
         this.eb = eb;
         this.eventStore = eventStore;
         this.utilsService = new DefaultUtilsService(eb);
@@ -482,6 +486,7 @@ public class DevoirController extends ControllerHelper {
                                     @Override
                                     public void handle(Either<String, JsonObject> event) {
                                         if (event.isRight()) {
+                                            removeCorrigeFiles();
                                             devoirsService.autoCleanSQLTable(new Handler<Either<String, JsonObject>>() {
                                                 @Override
                                                 public void handle(Either<String, JsonObject> event) {
@@ -507,6 +512,16 @@ public class DevoirController extends ControllerHelper {
                 }
             }
         });
+    }
+
+    /**
+     * Après la suppression de devoirs : efface les corrigés devenus orphelins et retire leurs fichiers du stockage
+     * (un échec est journalisé sans changer la réponse ; le prochain nettoyage les reprendra).
+     */
+    private void removeCorrigeFiles() {
+        corrigeService.purgeOrphans()
+                .onSuccess(ids -> ids.forEach(id -> storage.removeFile(id, removed -> { })))
+                .onFailure(err -> log.error("[Competences@DevoirController::removeCorrigeFiles] " + err.getMessage()));
     }
 
     @Get("/devoir/:idDevoir/moyenne")
@@ -601,6 +616,7 @@ public class DevoirController extends ControllerHelper {
                                 @Override
                                 public void handle(Either<String, JsonObject> event) {
                                     if (event.isRight()) {
+                                        removeCorrigeFiles();
                                         devoirsService.autoCleanSQLTable(new Handler<Either<String, JsonObject>>() {
                                             @Override
                                             public void handle(Either<String, JsonObject> event) {

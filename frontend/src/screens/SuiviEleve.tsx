@@ -10,6 +10,7 @@ import type { FamilyChild } from '../family';
 import { useChildData } from '../familyContext';
 import { BulletinView } from './FamilyBulletin';
 import { ReleveView } from './FamilyReleve';
+import { AcquisitionsGraph } from '../features/AcquisitionsGraph';
 import { EvaluationLibre } from '../features/EvaluationLibre';
 import { ExportSuivi } from '../features/ExportSuivi';
 import { FicheEleve } from '../features/FicheEleve';
@@ -114,7 +115,7 @@ export function SuiviEleve() {
             <select id={periodeId} className="form-select" value={periodeKey} disabled={!classeId} onChange={(e) => setPeriodeKey(e.target.value)}>
               {periodes.map((p) => (
                 <option key={p.id_type} value={String(p.id_type)}>
-                  {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre })}
+                  {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle })}
                 </option>
               ))}
               <option value="annee">{t('viescolaire.utils.annee')}</option>
@@ -348,6 +349,8 @@ function SuiviCompetences({
       {error && <Alert type="danger">{t('competences.react.saisie.save.error')}</Alert>}
 
       <Legend levels={levels} />
+
+      {table.length > 0 && <AcquisitionsGraph domaines={domainesQuery.data ?? []} evaluations={evaluations} table={table} options={blockProps.options} />}
 
       {libre && (
         <EvaluationLibre

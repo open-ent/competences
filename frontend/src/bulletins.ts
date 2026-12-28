@@ -50,6 +50,8 @@ export interface BulletinPeriode {
   id_type: number;
   type: number;
   ordre: number;
+  /** Nom d'une période spécifique (brevet blanc…), absent pour année, semestre, trimestre. */
+  libelle?: string | null;
   classes: string[];
 }
 
@@ -59,7 +61,7 @@ export function bulletinPeriodes(periodesByClasse: Map<string, PeriodeClasse[]>)
   for (const [classeId, periodes] of periodesByClasse) {
     for (const p of periodes) {
       if (p.id === null) continue;
-      const entry = byType.get(p.id_type) ?? { id_type: p.id_type, type: p.type, ordre: p.ordre, classes: [] };
+      const entry = byType.get(p.id_type) ?? { id_type: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle, classes: [] };
       entry.classes.push(classeId);
       byType.set(p.id_type, entry);
     }
@@ -231,4 +233,56 @@ export function renamedModelBody(model: ReportModel, title: string) {
     preferencesCheckbox: Object.fromEntries(MODEL_CHECKBOXES.map((k) => [k, model.preferencesCheckbox.includes(k)])),
     preferencesText: model.preferencesText,
   };
+}
+
+/** Compte rendu d'un envoi de bulletins par e-mail, tel que le rend le serveur pour une classe. */
+export interface BulletinMailReport {
+  /** L'établissement n'a pas activé l'envoi des bulletins par e-mail : rien n'est parti. */
+  disabled: boolean;
+  /** Élèves dont le bulletin est parti, avec les adresses servies. */
+  sent: Array<{ student_id: string; recipients: string[] }>;
+  /** Élèves sans responsable ayant une adresse e-mail. */
+  withoutContact: string[];
+  /** Élèves dont le bulletin n'est pas encore généré pour la période. */
+  withoutBulletin: string[];
+  /** Messages que le serveur de courrier a refusés. */
+  failed: Array<{ student_id: string; recipient: string }>;
+}
+
+/** Envoi regroupé de toutes les classes choisies, avec des noms lisibles. */
+export interface BulletinMailSummary {
+  disabled: boolean;
+  /** Nombre de messages partis (un par responsable). */
+  messages: number;
+  /** Nombre d'élèves dont le bulletin est parti à au moins un responsable. */
+  students: number;
+  withoutContact: string[];
+  withoutBulletin: string[];
+  failed: Array<{ name: string; recipient: string }>;
+}
+
+/** Plus d'un élève par demande serait refusé : le serveur borne une demande à 100 élèves. */
+export const MAIL_CHUNK_SIZE = 100;
+
+/** Découpe une liste d'élèves en demandes acceptées par le serveur. */
+export function mailChunks<T>(items: T[], size = MAIL_CHUNK_SIZE): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += size) chunks.push(items.slice(i, i + size));
+  return chunks;
+}
+
+/** Rassemble les comptes rendus de toutes les demandes ; `nameOf` donne le nom à afficher d'un élève. */
+export function summarizeMailReports(reports: BulletinMailReport[], nameOf: (studentId: string) => string): BulletinMailSummary {
+  const summary: BulletinMailSummary = { disabled: false, messages: 0, students: 0, withoutContact: [], withoutBulletin: [], failed: [] };
+  for (const r of reports) {
+    if (r.disabled) summary.disabled = true;
+    for (const s of r.sent) {
+      summary.messages += s.recipients.length;
+      summary.students += 1;
+    }
+    summary.withoutContact.push(...r.withoutContact.map(nameOf));
+    summary.withoutBulletin.push(...r.withoutBulletin.map(nameOf));
+    summary.failed.push(...r.failed.map((f) => ({ name: nameOf(f.student_id), recipient: f.recipient })));
+  }
+  return summary;
 }

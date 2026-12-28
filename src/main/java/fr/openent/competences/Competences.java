@@ -336,13 +336,15 @@ public class Competences extends BaseServer {
         addController(new StructureOptionsController(eb));
         addController(new SubTopicController());
         // Devoir Controller
-        DevoirController devoirController = new DevoirController(eb, eventStore);
+        DevoirController devoirController = new DevoirController(eb, eventStore, storage);
         SqlCrudService devoirSqlCrudService = new SqlCrudService(COMPETENCES_SCHEMA, DEVOIR_TABLE, DEVOIR_SHARE_TABLE,
           new fr.wseduc.webutils.collections.JsonArray().add("*"), new JsonArray().add("*"), true);
         devoirController.setCrudService(devoirSqlCrudService);
         // devoirController.setShareService(new SqlShareService(COMPETENCES_SCHEMA, DEVOIR_SHARE_TABLE, eb, securedActions,
         //        null));
         addController(devoirController);
+        // Corrigés des devoirs (nouveau contrôleur : redéployer aussi routes, securedaction et swagger)
+        addController(new CorrigeController(eb, storage));
 
         EventBusController eventBusController = new EventBusController(securedActions);
         SqlCrudService eventBusSqlCrudService = new SqlCrudService(COMPETENCES_SCHEMA, DEVOIR_TABLE, DEVOIR_SHARE_TABLE,

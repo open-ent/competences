@@ -10,8 +10,9 @@ import type { ProjetAppreciation, ProjetElement } from './projets';
 import type { MoyenneFinale, SubTopicService } from './releveFamille';
 import type { GraphEntry } from './graphiques';
 import type { BfcValeur, EleveEnsCpl, EnsCpl, NiveauEnsCpl } from './bfc';
-import type { ReportModel } from './bulletins';
+import type { BulletinMailReport, ReportModel } from './bulletins';
 import type { RecapEvalData, ReleveExportData, TableauData } from './releveExport';
+import type { CorrigeEnseignant, CorrigeFamille } from './corrige';
 import type { ClasseEvaluation, CompetenceEvaluation, Conversion } from './suivi';
 
 import type {
@@ -96,8 +97,8 @@ export const getTypes = async (structureId: string): Promise<TypeDevoir[]> =>
   (await getJson<TypeDevoir[]>(`/competences/types?idEtablissement=${structureId}`)) ?? [];
 
 /** Types de période, complétés de l'entrée « Année » (`id: null`) comme le faisait l'AngularJS. */
-export const getTypePeriodes = async (): Promise<TypePeriode[]> => [
-  ...((await getJson<TypePeriode[]>('/viescolaire/periodes/types')) ?? []),
+export const getTypePeriodes = async (structureId?: string): Promise<TypePeriode[]> => [
+  ...((await getJson<TypePeriode[]>(`/viescolaire/periodes/types${structureId ? `?idEtablissement=${structureId}` : ''}`)) ?? []),
   { id: null, type: 0 },
 ];
 
@@ -399,6 +400,19 @@ export const getSkillAverageOption = async (structureId: string): Promise<boolea
   }
 };
 
+/** Arrondi d'affichage des moyennes de l'établissement (`TENTH` par défaut si la lecture échoue). */
+export const getAverageRounding = async (structureId: string): Promise<string> => {
+  try {
+    return (await getJson<{ average_rounding?: string }>(`/competences/structure/${structureId}/options/averageRounding`))?.average_rounding ?? 'TENTH';
+  } catch {
+    return 'TENTH';
+  }
+};
+
+/** Règle l'arrondi d'affichage des moyennes de l'établissement (réservé à la direction). */
+export const saveAverageRounding = (structureId: string, mode: string) =>
+  send('POST', `/competences/structure/options/averageRounding?structureId=${structureId}`, { structureId, average_rounding: mode });
+
 /** Niveau final d'une compétence pour l'élève, sur une période (`null` = l'année). */
 export const saveNiveauFinal = (body: {
   id_periode: number | null;
@@ -526,6 +540,27 @@ export async function bulletinsExist(students: Array<{ id: string; idClasse: str
   });
   if (!res.ok) throw new Error(`${res.status} bulletins/exists`);
   return res.status === 201;
+}
+
+/**
+ * Envoie par e-mail aux responsables le bulletin déjà généré de chaque élève d'une classe pour
+ * une période. Le compte rendu dit qui a reçu quoi, et qui n'a pas pu être servi.
+ */
+export async function sendBulletinsByMail(body: {
+  idStructure: string;
+  idClasse: string;
+  idPeriode: number;
+  periodLabel: string;
+  idStudents: string[];
+}): Promise<BulletinMailReport> {
+  const res = await fetch('/competences/export/bulletins/mail', {
+    credentials: 'include',
+    method: 'POST',
+    headers: xsrfHeaders(),
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${res.status} export/bulletins/mail`);
+  return (await res.json()) as BulletinMailReport;
 }
 
 /**
@@ -1165,3 +1200,37 @@ export const getClasseAppreciations = async (structureId: string, classeId: stri
   (await getJson<{ data?: ClasseAppreciation[] }>(
     `/competences/recapAppreciations/print/${classeId}/export?text=false&idStructure=${structureId}&json=true${idPeriode !== null ? `&idPeriode=${idPeriode}` : ''}`,
   ))?.data ?? [];
+
+// ── Corrigé d'un devoir ──────────────────────────────────────────────────────
+
+/** Corrigé du devoir vu par son enseignant ({ exists: false } s'il n'y en a pas). */
+export const getCorrige = (idDevoir: number) => getJson<CorrigeEnseignant>(`/competences/devoir/${idDevoir}/corrige`);
+
+/** Dépose (ou remplace) le corrigé : le précédent est retiré et le nouveau n'est pas publié. */
+export async function uploadCorrige(idDevoir: number, file: File): Promise<CorrigeEnseignant> {
+  const form = new FormData();
+  form.append('file', file, file.name);
+  const headers = xsrfHeaders();
+  delete headers['Content-Type'];
+  const res = await fetch(`/competences/devoir/${idDevoir}/corrige`, { credentials: 'include', method: 'POST', headers, body: form });
+  if (!res.ok) throw new Error(`${res.status} POST corrige`);
+  return (await res.json()) as CorrigeEnseignant;
+}
+
+export const setCorrigePublished = (idDevoir: number, published: boolean) =>
+  send('PUT', `/competences/devoir/${idDevoir}/corrige/publication`, { published });
+
+export const deleteCorrige = (idDevoir: number) => send('DELETE', `/competences/devoir/${idDevoir}/corrige`);
+
+/** Corrigé publié pour un élève ; null si aucun (404 : non publié, autre classe, ou rien déposé). */
+export async function getCorrigeEleve(idDevoir: number, idEleve: string): Promise<CorrigeFamille | null> {
+  const res = await fetch(`/competences/devoir/${idDevoir}/corrige/eleve/${encodeURIComponent(idEleve)}`, {
+    credentials: 'include',
+    headers: { Accept: 'application/json' },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`${res.status} corrige eleve`);
+  const type = res.headers.get('content-type') ?? '';
+  if (!type.includes('json')) throw new Error('réponse non JSON (session expirée ?) corrige eleve');
+  return (await res.json()) as CorrigeFamille;
+}

@@ -23,6 +23,7 @@ import fr.openent.competences.bean.*;
 import fr.openent.competences.constants.Field;
 import fr.openent.competences.enums.Common;
 import fr.openent.competences.helpers.FutureHelper;
+import fr.openent.competences.helpers.ServiceFacultatifHelper;
 import fr.openent.competences.model.*;
 import fr.openent.competences.service.*;
 import fr.wseduc.webutils.Either;
@@ -323,10 +324,13 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
         query.append("SELECT devoirs.id as id_devoir, devoirs.date, devoirs.coefficient, devoirs.diviseur, devoirs.owner, ")
                 .append(" devoirs.ramener_sur, devoirs.is_evaluated, devoirs.id_periode, devoirs.id_sousmatiere,")
                 .append(" devoirs.id_matiere, devoirs.id_etablissement, rel_devoirs_groupes.id_groupe, notes.valeur, ")
-                .append(" notes.id, notes.id_eleve, services.coefficient as coef , type.formative")
+                .append(" notes.id, notes.id_eleve, COALESCE(coef_periode.coefficient, services.coefficient) as coef , type.formative,")
+                // Famille de la période du devoir (4 = période spécifique : brevet blanc…), hors moyenne annuelle.
+                .append(" rel_periode.type AS type_periode")
                 .append(" FROM ").append(this.schema).append(Field.DEVOIRS_TABLE)
                 .append(" INNER JOIN ").append(this.schema).append(Field.TYPE)
                 .append(" ON ").append(Field.TYPE).append(".id = ").append(DEVOIRS_TABLE).append(".id_type")
+                .append(" LEFT JOIN viesco.rel_type_periode rel_periode ON rel_periode.id = devoirs.id_periode")
                 .append(" LEFT JOIN ")
                 .append(this.schema).append(Field.NOTES_TABLE)
                 .append(" ON devoirs.id = notes.id_devoir ")
@@ -337,6 +341,10 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                 .append(Competences.VSCO_SCHEMA).append(".services ")
                 .append(" ON (rel_devoirs_groupes.id_groupe = services.id_groupe ")
                 .append(" AND devoirs.owner = services.id_enseignant AND devoirs.id_matiere = services.id_matiere) ")
+                // Coefficient propre à la période du devoir (ex. « Brevet blanc »), sinon celui du service.
+                .append(" LEFT JOIN ").append(Competences.VSCO_SCHEMA).append(".service_periode_coefficient coef_periode ")
+                .append(" ON (coef_periode.id_groupe = services.id_groupe AND coef_periode.id_enseignant = services.id_enseignant ")
+                .append(" AND coef_periode.id_matiere = services.id_matiere AND coef_periode.id_type_periode = devoirs.id_periode) ")
                 .append(" WHERE devoirs.id_etablissement = ? ")
                 .append(" AND devoirs.id_matiere = ? ")
                 .append((null != periodeId) ? " AND devoirs.id_periode = ? " : "")
@@ -418,10 +426,12 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
         query.append("SELECT devoirs.id as id_devoir, devoirs.date, devoirs.coefficient, devoirs.owner,")
                 .append(" devoirs.diviseur, devoirs.ramener_sur,notes.valeur, notes.id, devoirs.id_periode , notes.id_eleve,")
                 .append(" devoirs.is_evaluated, null as annotation, devoirs.id_matiere, devoirs.id_sousmatiere, ")
-                .append(" rel_devoirs_groupes.id_groupe as id_groupe, type.formative")
+                // Famille de la période du devoir (4 = période spécifique), pour l'exclure de la moyenne de l'année.
+                .append(" rel_devoirs_groupes.id_groupe as id_groupe, type.formative, rel_periode.type AS type_periode")
                 .append(" FROM ").append(this.schema).append(Field.DEVOIRS_TABLE)
                 .append(" INNER JOIN ").append(this.schema).append(Field.TYPE)
                 .append(" ON ").append(Field.TYPE).append(".id = ").append(DEVOIRS_TABLE).append(".id_type")
+                .append(" LEFT JOIN viesco.rel_type_periode rel_periode ON rel_periode.id = devoirs.id_periode")
                 .append(" LEFT JOIN ").append(this.schema).append(Field.NOTES_TABLE)
                 .append(" ON ( ").append(Field.DEVOIRS_TABLE).append(".id = ").append(Field.NOTES_TABLE).append(".id_devoir ")
                 .append((null != idGroupes) ? ")" : ("AND " + Field.NOTES_TABLE + ".id_eleve IN " + Sql.listPrepared(idEleves) + ")"))
@@ -440,10 +450,11 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                 .append(" devoirs.diviseur, devoirs.ramener_sur,null as valeur, null as id, devoirs.id_periode, ")
                 .append("rel_annotations_devoirs.id_eleve, devoirs.is_evaluated,")
                 .append(" rel_annotations_devoirs.id_annotation as annotation, devoirs.id_matiere, devoirs.id_sousmatiere,")
-                .append(" rel_devoirs_groupes.id_groupe as id_groupe, type.formative")
+                .append(" rel_devoirs_groupes.id_groupe as id_groupe, type.formative, rel_periode.type AS type_periode")
                 .append(" FROM ").append(this.schema).append(DEVOIRS_TABLE)
                 .append(" INNER JOIN ").append(this.schema).append(Field.TYPE)
                 .append(" ON ").append(Field.TYPE).append(".id = ").append(DEVOIRS_TABLE).append(".id_type")
+                .append(" LEFT JOIN viesco.rel_type_periode rel_periode ON rel_periode.id = devoirs.id_periode")
                 .append(" LEFT JOIN ").append(this.schema).append(Field.REL_ANNOTATIONS_DEVOIRS_TABLE)
                 .append(" ON (devoirs.id = rel_annotations_devoirs.id_devoir ")
                 .append((null != idGroupes) ? ")" : (" AND rel_annotations_devoirs.id_eleve IN " + Sql.listPrepared(idEleves) + ")"))
@@ -997,6 +1008,18 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
         notesByDevoirByPeriodeClasse.put(null, new HashMap<>());
         notesByDevoirByPeriodeBySousMat.put(null, new HashMap<>());
         notesClasseBySousMat.put(null, new HashMap<>());
+        // Périodes spécifiques rencontrées, pour que le bulletin les écarte de sa moyenne annuelle (ex. [9]).
+        JsonArray specificPeriods = new JsonArray();
+        for (int i = 0; i < listNotes.size(); i++) {
+            JsonObject n = listNotes.getJsonObject(i);
+            Long idP = n.getLong(Field.ID_PERIODE);
+            if (isSpecificPeriodType(n.getInteger("type_periode")) && idP != null && !specificPeriods.contains(idP)) {
+                specificPeriods.add(idP);
+            }
+        }
+        if (!specificPeriods.isEmpty()) {
+            result.put("periodes_specifiques", specificPeriods);
+        }
         //pour toutes les notes existantes dans la classe
         initMoyenneElevesArrays(listNotes, idEleve, idEleves, idsClassWithNoteAppCompNoteStudent, idPeriodeAsked, notesByDevoirByPeriode,
                 notesByDevoirByPeriodeClasse, notesClasseBySousMat, notesByDevoirByPeriodeBySousMat, services , multiTeachers);
@@ -1112,6 +1135,8 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                 continue;
             }
             Long id_periode = note.getLong(Field.ID_PERIODE);
+            // Les devoirs d'une période spécifique ne comptent que dans leur période, pas dans l'année.
+            boolean isSpecificPeriod = isSpecificPeriodType(note.getInteger("type_periode"));
             String id_eleve = note.getString(Field.ID_ELEVE);
             Long id_sousMatiere = note.getLong(ID_SOUS_MATIERE);
             String id_groupe = note.getString(Field.ID_GROUPE);
@@ -1139,7 +1164,9 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                 //ajouter la note à la période correspondante et à l'année pour l'élève
                 if (note.getString(Field.ID_ELEVE).equals(idEleve)) {
                     utilsService.addToMap(id_periode, notesByDevoirByPeriode.get(id_periode), noteDevoir);
-                    utilsService.addToMap(null, notesByDevoirByPeriode.get(null), noteDevoir);
+                    if (!isSpecificPeriod) {
+                        utilsService.addToMap(null, notesByDevoirByPeriode.get(null), noteDevoir);
+                    }
                     if (id_sousMatiere != null)
                         utilsService.addToMap(id_periode.toString(), id_sousMatiere, notesByDevoirByPeriodeBySousMat,
                                 noteDevoir);
@@ -1147,14 +1174,23 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
 
                 //ajouter la note à la période correspondante et à l'année pour toute la classe
                 utilsService.addToMap(id_periode, notesByDevoirByPeriodeClasse.get(id_periode), noteDevoir);
-                utilsService.addToMap(null, notesByDevoirByPeriodeClasse.get(null), noteDevoir);
+                if (!isSpecificPeriod) {
+                    utilsService.addToMap(null, notesByDevoirByPeriodeClasse.get(null), noteDevoir);
+                }
                 if (isNotNull(id_sousMatiere)) {
                     utilsService.addToMap(id_sousMatiere, notesClasseBySousMat.get(id_periode), noteDevoir);
-                    utilsService.addToMap(id_sousMatiere, notesClasseBySousMat.get(null), noteDevoir);
+                    if (!isSpecificPeriod) {
+                        utilsService.addToMap(id_sousMatiere, notesClasseBySousMat.get(null), noteDevoir);
+                    }
                 }
             }
 
         }
+    }
+
+    /** Famille 4 de {@code viesco.rel_type_periode} : période spécifique (brevet blanc, bac blanc…). */
+    public static boolean isSpecificPeriodType(Integer typePeriode) {
+        return Integer.valueOf(4).equals(typePeriode);
     }
 
     private NoteDevoir setNoteDevoir(List<Service> services, JsonArray multiTeachers, JsonObject note, Long id_periode, Long id_sousMatiere) {
@@ -2108,7 +2144,7 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                     //Récupération des Services
                     Promise<JsonArray> servicesPromise = Promise.promise();
                     utilsService.getServices(idEtablissement,
-                            idsGroups, FutureHelper.handler(servicesPromise));
+                            idsGroups, idPeriode.longValue(), FutureHelper.handler(servicesPromise));
 
                     //Récupération des Multi-teachers
                     Promise<JsonArray> multiTeachingPromise = Promise.promise();
@@ -2517,9 +2553,13 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
         Eleves eleves = new Eleves();
         List<Future<JsonObject>> futureListPeriodes = new ArrayList<>();
         for(int i = 0; i < periodes.size(); i++){
+            JsonObject periode = periodes.getJsonObject(i);
+            // Moyenne de l'année : une période spécifique (brevet blanc…, famille 4) n'y compte pas.
+            if (isSpecificPeriodType(periode.getInteger("type"))) {
+                continue;
+            }
             Promise<JsonObject> promisePeriode = Promise.promise();
             futureListPeriodes.add(promisePeriode.future());
-            JsonObject periode = periodes.getJsonObject(i);
             Map<String, List<NoteDevoir>> mapIdMatListMoyByEleveByPeriode = new LinkedHashMap<>();
             getMoysEleveByMatByPeriode(periode.getString(Field.ID_CLASSE), periode.getInteger("id_type"), idEtablissement,
                     typeGroupe, name, mapAllidMatAndidTeachers, mapIdMatListMoyByEleveByPeriode, true,
@@ -2779,7 +2819,7 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                 //Récupération des Services
                 Promise<Object> servicesPromise = Promise.promise();
                 utilsService.getServices(idEtablissement,
-                        new JsonArray().add(idClasse), FutureHelper.handlerJsonArray(servicesPromise));
+                        new JsonArray().add(idClasse), idPeriode, FutureHelper.handlerJsonArray(servicesPromise));
 
                 Future<List<SubTopic>> subTopicCoefFuture = utilsService.getSubTopicCoeff(idEtablissement, idClasse);
 
@@ -2904,14 +2944,14 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                             formate(tableauDeConversionPromise, tableauEvent));
 
                     Promise<JsonArray> formatedServicePromise = Promise.promise();
-                    utilsService.getServices(idEtablissement, idGroups, event -> {
+                    utilsService.getServices(idEtablissement, idGroups, idPeriode, event -> {
                         formate(formatedServicePromise, event);
                     });
 
                     //Récupération des Services
                     Promise<JsonArray> servicesPromise = Promise.promise();
                     utilsService.getServices(idEtablissement,
-                            idGroups, FutureHelper.handler(servicesPromise));
+                            idGroups, idPeriode, FutureHelper.handler(servicesPromise));
 
                     //Récupération des Multi-teachers
                     Promise<JsonArray> multiTeachingPromise = Promise.promise();
@@ -3088,6 +3128,9 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
 
                                         getMoyenneGeneraleMinMax(elevesMapObject, idPeriode, idMatieres,
                                                 servicesPromise.future().result(), annual, resultHandler);
+                                        // Les écrans affichent la mention « facultatif » sur ces matières
+                                        resultHandler.put("matieresFacultatives", new JsonArray(new ArrayList<>(
+                                                ServiceFacultatifHelper.matieresFacultatives(servicesPromise.future().result()))));
                                         //Rajout des appreciations par élèves
                                         FormateColonneFinaleReleveTotale(bigRequestPromise.future().result(), elevesMapObject,
                                                 SYNTHESE_BILAN_PERIODIQUE, idPeriode, false, "");
@@ -3279,6 +3322,8 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                         note.getBoolean(RAMENER_SUR),
                         Double.valueOf(note.getString(COEFFICIENT)), idEleve, id_periode, service, sousMatiereId);
 
+                // Année (idPeriode == null) : un devoir de période spécifique compte dans sa période, pas dans l'année.
+                boolean isSpecificPeriod = isSpecificPeriodType(note.getInteger("type_periode"));
                 if (idPeriode == null) {
                     if (!notesByDevoirByPeriodeByEleve.containsKey(idEleve)) {
                         notesByDevoirByPeriodeByEleve.put(idEleve, new HashMap<>());
@@ -3295,8 +3340,10 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                     if (note.getString(Field.ID_ELEVE).equals(idEleve)) {
                         utilsService.addToMap(id_periode,
                                 notesByDevoirByPeriodeByEleve.get(idEleve).get(id_periode), noteDevoir);
-                        utilsService.addToMap(null, notesByDevoirByPeriodeByEleve.get(idEleve).get(null),
-                                noteDevoir);
+                        if (!isSpecificPeriod) {
+                            utilsService.addToMap(null, notesByDevoirByPeriodeByEleve.get(idEleve).get(null),
+                                    noteDevoir);
+                        }
                         if (isNotNull(sousMatiereId)) {
                             utilsService.addToMap(sousMatiereId,
                                     notesByDevoirByPeriodeByEleveBySousMatiere.get(idEleve).get(id_periode), noteDevoir);
@@ -3304,10 +3351,16 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                     }
                 }
                 utilsService.addToMap(idDevoir, notesByDevoir, noteDevoir);
+                if (isNotNull(sousMatiereId)) {
+                    hasSousMatieres = true;
+                }
+                if (idPeriode == null && isSpecificPeriod) {
+                    // Moyenne de la matière sur l'année : on n'y ajoute pas le devoir (ex. brevet blanc).
+                    continue;
+                }
                 utilsService.addToMap(idEleve, (HashMap<String, ArrayList<NoteDevoir>>) notesByEleve, noteDevoir);
                 if (isNotNull(sousMatiereId)) {
                     utilsService.addToMap(idEleve, sousMatiereId, notesByEleveBySousMatiere, noteDevoir);
-                    hasSousMatieres = true;
                 }
                 utilsService.addToMap(idEleve, null, notesByEleveBySousMatiere, noteDevoir);
             }
@@ -4066,8 +4119,14 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
 
     }
 
-    private void getMoyenneGeneraleMinMax(Map<String, JsonObject> eleveMapObject, Long idPeriode, JsonArray idMatieres,
+    /**
+     * Moyenne générale de chaque élève, puis de la classe, avec minimum et maximum.
+     * Les matières facultatives (modalité « F ») gardent leur moyenne mais ne comptent pas ici.
+     * Visibilité package : testée directement.
+     */
+    static void getMoyenneGeneraleMinMax(Map<String, JsonObject> eleveMapObject, Long idPeriode, JsonArray idMatieres,
                                           JsonArray services, Boolean annual, JsonObject resulHandler) {
+        final Set<String> matieresFacultatives = ServiceFacultatifHelper.matieresFacultatives(services);
         String moyenneLabel = Field.MOYENNE;
         moyenneLabel += (idPeriode != null) ? "Finale" : "sFinales";
         double moyenneDeMoyenne = 0.0;
@@ -4084,6 +4143,9 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
 
             for (Object idMatiere : idMatieres) {
                 String idMat = (String) idMatiere;
+                if (matieresFacultatives.contains(idMat)) {
+                    continue;
+                }
                 if (student.getValue().containsKey(moyenneLabel) && student.getValue().getJsonObject(moyenneLabel).containsKey(idMat)) {
                     JsonObject moyenneJson = student.getValue().getJsonObject(moyenneLabel);
                     if (moyenneJson.getValue(idMat) != Field.NN && moyenneJson.getValue(idMat) != "" &&
@@ -4338,7 +4400,7 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
                                 statMat.setMapIdMatStatclass(listNotes, services, multiTeachers, idClasse);
                                 mapMatieresStatClasseAndEleve = statMat.getMapIdMatStatclass();
                             } else { // notes order by periode
-                                Map<Integer, JsonArray> mapIdPeriodeNotes = getListNotesByPeriode(listNotes, false);
+                                Map<Integer, JsonArray> mapIdPeriodeNotes = getListNotesByPeriode(listNotes, false, true);
                                 if(!mapIdPeriodeNotes.isEmpty()) {
                                     for (int i = 0; i < idMatieres.size(); i++) {
                                         String idMatiere = idMatieres.getString(i);
@@ -4550,10 +4612,34 @@ public class DefaultNoteService extends SqlCrudService implements NoteService {
     }
 
     private Map<Integer, JsonArray> getListNotesByPeriode(JsonArray listNotes, boolean checkFormative) {
+        return getListNotesByPeriode(listNotes, checkFormative, false);
+    }
+
+    /**
+     * @param excludeSpecificPeriods true pour la vue année : les périodes spécifiques (brevet blanc…) sont écartées,
+     *                               y compris leurs lignes de moyenne finale (sans devoir donc sans famille),
+     *                               repérées par l'id de période d'une ligne de devoir de famille 4.
+     */
+    Map<Integer, JsonArray> getListNotesByPeriode(JsonArray listNotes, boolean checkFormative,
+                                                  boolean excludeSpecificPeriods) {
         Map< Integer, JsonArray> mapIdPeriodeListeNotes = new HashMap<>();
+        Set<Integer> specificPeriods = new HashSet<>();
+        if (excludeSpecificPeriods && listNotes != null) {
+            for (int i = 0; i < listNotes.size(); i++) {
+                JsonObject n = listNotes.getJsonObject(i);
+                if (isSpecificPeriodType(n.getInteger("type_periode")) && n.getInteger("id_periode") != null) {
+                    specificPeriods.add(n.getInteger("id_periode"));
+                }
+            }
+        }
         if( listNotes != null && !listNotes.isEmpty()) {
             for( int i = 0 ; i < listNotes.size(); i++){
                 JsonObject note = listNotes.getJsonObject(i);
+                Integer idPeriodeNote = (note.getInteger("id_periode") != null) ?
+                        note.getInteger("id_periode") : note.getInteger("id_periode_moyenne_finale");
+                if (specificPeriods.contains(idPeriodeNote)) {
+                    continue;
+                }
 
                 if(!checkFormative || (note != null && note.getBoolean("formative") != null &&
                         !note.getBoolean("formative")) || note.getString("id_devoir") == null) {

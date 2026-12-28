@@ -27,6 +27,7 @@ import fr.openent.competences.helpers.NoteControllerHelper;
 import fr.openent.competences.importservice.ExercizerImportNote;
 import fr.openent.competences.model.*;
 import fr.openent.competences.model.importservice.ExercizerStudent;
+import fr.openent.competences.security.utils.ReleveAccessUtils;
 import fr.openent.competences.security.*;
 import fr.openent.competences.security.utils.FilterPeriodeUtils;
 import fr.openent.competences.security.utils.FilterUserUtils;
@@ -272,6 +273,14 @@ public class NoteController extends ControllerHelper {
                 final String idMatiere = request.params().get(ID_MATIERE_KEY);
                 final String idPeriodeString = request.params().get(ID_PERIODE_KEY);
                 final Integer typeClasse = Integer.valueOf(request.params().get(TYPE_CLASSE_KEY));
+
+                // Un élève ne lit que son relevé, un responsable que celui de ses enfants
+                final String motifRefus = ReleveAccessUtils.motifRefus(user, idEleve, idClasse, idEtablissement);
+                if (motifRefus != null) {
+                    log.warn("[Competences@getNoteElevePeriode] accès refusé à " + user.getUserId() + " : " + motifRefus);
+                    forbidden(request, motifRefus);
+                    return;
+                }
 
                 new FilterUserUtils(user, eb).validateMatiere(request, idEtablissement, idMatiere, false,
                         hasAccessToMatiere -> {
@@ -770,7 +779,7 @@ public class NoteController extends ControllerHelper {
                     //Récupération des Services
                     Promise<JsonArray> servicesPromise = Promise.promise();
                     utilsService.getServices(idEtablissement,
-                            new JsonArray().add(idClasse), FutureHelper.handler(servicesPromise));
+                            new JsonArray().add(idClasse), finalIdPeriode, FutureHelper.handler(servicesPromise));
 
                     //Récupération des Multi-teachers
                     Promise<JsonArray> multiTeachingPromise = Promise.promise();
@@ -1112,9 +1121,12 @@ public class NoteController extends ControllerHelper {
                                                                         utilsService.addToMap(id_periode,
                                                                                 notesByDevoirByPeriode.get(id_periode),
                                                                                 noteDevoir);
-                                                                        utilsService.addToMap(null,
-                                                                                notesByDevoirByPeriode.get(null),
-                                                                                noteDevoir);
+                                                                        // Année : une période spécifique n'y compte pas.
+                                                                        if (!DefaultNoteService.isSpecificPeriodType(note.getInteger("type_periode"))) {
+                                                                            utilsService.addToMap(null,
+                                                                                    notesByDevoirByPeriode.get(null),
+                                                                                    noteDevoir);
+                                                                        }
                                                                     }
                                                                 }
                                                             }

@@ -248,3 +248,35 @@ export function noteWrite(
       return { kind: 'nothing' };
   }
 }
+
+// ── Compteur de caractères restants (appréciations) ─────────────────────────
+
+/** Part de la limite sous laquelle le compteur passe en alerte (10 %). */
+export const SEUIL_ALERTE = 0.1;
+
+/**
+ * Caractères encore saisissables. Compte en unités UTF-16, comme l'attribut `maxLength` du
+ * navigateur, pour que le compteur tombe à 0 exactement quand la saisie se bloque (un émoji vaut 2).
+ * Exemple : `restants('Très bien', 300)` → 291 ; `restants(null, 300)` → 300.
+ */
+export function restants(valeur: string | null | undefined, max: number): number {
+  return Math.max(0, max - (valeur ?? '').length);
+}
+
+/** Nombre de caractères restants à partir duquel on alerte. Exemple : 300 → 30 ; 150 → 15. */
+export function seuilAlerte(max: number): number {
+  return Math.ceil(max * SEUIL_ALERTE);
+}
+
+/** Vrai quand il reste peu de place. Exemple : `enAlerte(30, 300)` → vrai, `enAlerte(31, 300)` → faux. */
+export function enAlerte(reste: number, max: number): boolean {
+  return reste <= seuilAlerte(max);
+}
+
+/**
+ * Faut-il annoncer le compteur aux lecteurs d'écran ? Seulement en franchissant le seuil et à la
+ * limite, jamais à chaque frappe. Exemple (max 300) : 30 → vrai, 29 → faux, 0 → vrai.
+ */
+export function aAnnoncer(reste: number, max: number): boolean {
+  return reste === seuilAlerte(max) || reste === 0;
+}

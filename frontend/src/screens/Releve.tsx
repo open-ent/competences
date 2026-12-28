@@ -1,5 +1,5 @@
 import { Alert, Button, LoadingScreen, Modal } from '@open-ent/react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
@@ -9,10 +9,12 @@ import { ExportReleve } from '../features/ExportReleve';
 import { ClasseSelect, SimpleSelect, usePeriodeLabel } from '../features/Filters';
 import { AppreciationInput, NoteInput } from '../features/SaisieInputs';
 import {
+  ensembleStats,
   formatMoyenne,
   isNoteLocked,
   isReleveLocked,
   MAX_APPRECIATION,
+  mergeGroupReleves,
   moyenneFinale,
   noteOf,
   parseMoyenneFinale,
@@ -20,11 +22,12 @@ import {
   yearRow,
 } from '../releve';
 import { FicheEleve } from '../features/FicheEleve';
+import { GraphiqueMoyennes } from '../features/GraphiqueMoyennes';
 import { gridKeyDown } from '../gridNav';
 import { isChefEtabOrHeadTeacher, isValidClasse, matieresForClasse, sortClasses } from '../rules';
 import { noteWrite, parseSaisie, saisieDisplay, sortEleves } from '../saisie';
 import { useStructure, useStructureData, useViewer } from '../structure';
-import type { Devoir, PeriodeClasse } from '../types';
+import type { Classe, Devoir, PeriodeClasse } from '../types';
 
 /**
  * Relevé périodique (`display_releve.html`) : pour une classe, une matière et une période, les
@@ -43,9 +46,12 @@ export function Releve() {
   const [classeId, setClasseId] = useState<string | null>(null);
   const [periodeKey, setPeriodeKey] = useState<string>('');
   const [matiereId, setMatiereId] = useState<string | null>(null);
+  // Groupes ajoutés au groupe principal (multisélection) : lecture seule, un seul tableau fusionné.
+  const [extraIds, setExtraIds] = useState<string[]>([]);
 
   useEffect(() => {
     setClasseId(null);
+    setExtraIds([]);
     setMatiereId(null);
     setPeriodeKey('');
   }, [structureId]);
@@ -113,6 +119,7 @@ export function Releve() {
             value={classeId}
             onChange={(id) => {
               setClasseId(id);
+              setExtraIds((prev) => prev.filter((x) => x !== id));
               setPeriodeKey('');
               setMatiereId(null);
             }}
@@ -127,15 +134,142 @@ export function Releve() {
             onChange={setMatiereId}
           />
         </div>
+        {classeId && (
+          <ExtraGroupes
+            classes={classes.filter((c) => c.id !== classeId)}
+            selected={extraIds}
+            onChange={setExtraIds}
+          />
+        )}
       </section>
 
       {!ready ? (
         <Alert type="info">{t('competences.react.releve.choose')}</Alert>
+      ) : extraIds.length > 0 ? (
+        periode!.id === null ? (
+          <Alert type="info">{t('competences.react.releve.multi.year')}</Alert>
+        ) : (
+          <MultiGroupView
+            classes={[classe!, ...extraIds.map((id) => data.classes.find((c) => c.id === id)).filter((c): c is NonNullable<typeof c> => !!c)]}
+            matiereId={matiereId!}
+            periode={periode!}
+          />
+        )
       ) : periode!.id === null ? (
         <YearView classe={classe!} matiereId={matiereId!} periodes={periodes.filter((p) => p.id !== null)} />
       ) : (
         <PeriodView classe={classe!} matiereId={matiereId!} periode={periode!} periodes={periodes} />
       )}
+    </div>
+  );
+}
+
+/** Cases à cocher des groupes à ajouter au groupe choisi, avec une explication et un exemple. */
+function ExtraGroupes({ classes, selected, onChange }: { classes: Classe[]; selected: string[]; onChange: (ids: string[]) => void }) {
+  const { t } = useTranslation(['competences', 'viescolaire', 'common']);
+  const [filter, setFilter] = useState('');
+  if (classes.length === 0) return null;
+  const shown = sortClasses(classes).filter((c) => c.name.toLowerCase().includes(filter.trim().toLowerCase()));
+  return (
+    <fieldset className="mt-12">
+      <legend className="form-label">{t('competences.react.releve.multi.title')}</legend>
+      <p className="small text-muted mb-8">{t('competences.react.releve.multi.hint')}</p>
+      <input
+        type="search"
+        className="form-control mb-8"
+        style={{ maxWidth: 320 }}
+        aria-label={t('competences.react.releve.multi.search')}
+        placeholder={t('competences.react.releve.multi.search')}
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+      />
+      <div className="d-flex flex-wrap gap-12">
+        {shown.map((c) => (
+          <label key={c.id} className="d-flex align-items-center gap-4">
+            <input
+              type="checkbox"
+              checked={selected.includes(c.id)}
+              onChange={(e) => onChange(e.target.checked ? [...selected, c.id] : selected.filter((x) => x !== c.id))}
+            />
+            {c.name}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/**
+ * Relevé de plusieurs groupes : chaque groupe est lu séparément (le serveur contrôle l'accès à
+ * chacun), puis les élèves sont fusionnés. Lecture seule : moyenne calculée, moyenne finale et
+ * groupes de l'élève ; la saisie reste dans le relevé d'un seul groupe.
+ */
+function MultiGroupView({ classes, matiereId, periode }: { classes: Classe[]; matiereId: string; periode: PeriodeClasse }) {
+  const { t } = useTranslation(['competences', 'viescolaire', 'common']);
+  const { structureId } = useStructure();
+  const data = useStructureData();
+  const viewer = useViewer()!;
+  // Un groupe qui ne propose pas la matière choisie est écarté, et signalé.
+  const teaches = (c: Classe) => matieresForClasse(data.matieres, c.id, data.classes, viewer).some((m) => m.id === matiereId);
+  const used = classes.filter(teaches);
+  const skipped = classes.filter((c) => !teaches(c));
+  const results = useQueries({
+    queries: used.map((c) => ({
+      queryKey: ['competences', structureId, 'releve', c.id, matiereId, periode.id_type],
+      queryFn: () => api.getReleve({ structureId, classe: c, matiereId, periode: periode.id_type }),
+    })),
+  });
+  if (results.some((r) => r.isLoading)) return <LoadingScreen position={false} />;
+  if (results.some((r) => r.isError || !r.data)) return <Alert type="danger">{t('evaluations.releve.sync.error')}</Alert>;
+
+  const rows = mergeGroupReleves(used.map((c, i) => ({ groupe: c.name, eleves: results[i].data!.eleves })));
+  const auto = ensembleStats(rows, (e) => e.moyenne);
+  const finale = ensembleStats(rows, (e) => (e.moyenneFinale === undefined ? e.moyenne : e.moyenneFinale));
+  return (
+    <div className="d-flex flex-column gap-16">
+      <Alert type="info">{t('competences.react.releve.multi.readonly', { count: rows.length, groups: used.map((c) => c.name).join(', ') })}</Alert>
+      {skipped.length > 0 && (
+        <Alert type="warning">{t('competences.react.releve.multi.skipped', { groups: skipped.map((c) => c.name).join(', ') })}</Alert>
+      )}
+      <div className="table-responsive card">
+        <table className="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th scope="col">{t('student')}</th>
+              <th scope="col">{t('competences.react.releve.multi.groups')}</th>
+              <th scope="col" className="text-center">{t('average.auto.min')}</th>
+              <th scope="col" className="text-center">{t('average.final.min')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ eleve, groupes }) => (
+              <tr key={eleve.id}>
+                <th scope="row" className="fw-normal">
+                  {eleve.displayName ?? `${eleve.lastName ?? ''} ${eleve.firstName ?? ''}`.trim()}
+                </th>
+                <td className="small">{groupes.join(', ')}</td>
+                <td className="text-center fw-bold">{formatMoyenne(eleve.moyenne)}</td>
+                <td className="text-center">{moyenneFinale(eleve).value}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot className="table-light small">
+            {(
+              [
+                ['viescolaire.classe.moyenne', 'moyenne'],
+                ['viescolaire.classe.note.min', 'min'],
+                ['viescolaire.classe.note.max', 'max'],
+              ] as const
+            ).map(([label, field]) => (
+              <tr key={label}>
+                <th scope="row" colSpan={2}>{t(label)} ({t('competences.react.releve.multi.ensemble')})</th>
+                <td className="text-center">{formatMoyenne(auto?.[field])}</td>
+                <td className="text-center">{formatMoyenne(finale?.[field])}</td>
+              </tr>
+            ))}
+          </tfoot>
+        </table>
+      </div>
     </div>
   );
 }
@@ -165,7 +299,7 @@ function PeriodePicker({
         <option value="">—</option>
         {periodes.map((p) => (
           <option key={keyOf(p)} value={keyOf(p)}>
-            {label({ id: p.id === null ? null : p.id_type, type: p.type ?? 0, ordre: p.ordre })}
+            {label({ id: p.id === null ? null : p.id_type, type: p.type ?? 0, ordre: p.ordre, libelle: p.libelle })}
           </option>
         ))}
       </select>
@@ -199,6 +333,7 @@ function PeriodView({ classe, matiereId, periode, periodes }: ViewProps & { peri
   const [exporting, setExporting] = useState(false);
   const [confirmClear, setConfirmClear] = useState<{ eleveId: string; previous: string } | null>(null);
   const [ficheId, setFicheId] = useState<string | null>(null);
+  const [graphing, setGraphing] = useState(false);
   const pickEleve = (e: { target: EventTarget }) => {
     const id = (e.target as HTMLElement).closest<HTMLElement>('[data-eleve]')?.dataset.eleve;
     if (id) setFicheId(id);
@@ -221,6 +356,7 @@ function PeriodView({ classe, matiereId, periode, periodes }: ViewProps & { peri
   const releve = releveQuery.data;
   const annotations = annotationsQuery.data ?? [];
   const eleves = sortEleves(releve.eleves);
+  const eleveLabel = (e: (typeof eleves)[number]) => e.displayName ?? `${e.lastName ?? ''} ${e.firstName ?? ''}`.trim();
   const matiere = data.matieres.find((m) => m.id === matiereId);
   const sousMatieres = matiere?.sousMatieres ?? [];
   const locked = isReleveLocked(periode, today, chefOrHead);
@@ -281,11 +417,24 @@ function PeriodView({ classe, matiereId, periode, periodes }: ViewProps & { peri
 
   return (
     <div className="d-flex flex-column gap-16">
-      <div className="d-flex justify-content-end">
+      <div className="d-flex justify-content-end align-items-center gap-12">
+        {!ficheId && <span className="small text-muted">{t('competences.react.releve.graph.pick')}</span>}
+        <Button type="button" color="secondary" variant="outline" disabled={!ficheId || !eleves.some((e) => e.id === ficheId)} onClick={() => setGraphing(true)}>
+          {t('competences.react.releve.graph.button')}
+        </Button>
         <Button type="button" color="secondary" variant="outline" onClick={() => setExporting(true)}>
           {t('evaluations.export.file')}
         </Button>
       </div>
+      {graphing && ficheId && eleves.some((e) => e.id === ficheId) && (
+        <GraphiqueMoyennes
+          classe={classe}
+          eleveId={ficheId}
+          eleveNom={eleveLabel(eleves.find((e) => e.id === ficheId)!)}
+          periodeId={periode.id_type}
+          onClose={() => setGraphing(false)}
+        />
+      )}
       {exporting && matiere && (
         <ExportReleve
           classe={classe}
@@ -538,7 +687,7 @@ function YearView({ classe, matiereId, periodes }: ViewProps & { periodes: Perio
             <th scope="col">{t('student')}</th>
             {ordered.map((p) => (
               <th key={p.id_type} scope="col" className="text-center">
-                {label({ id: p.id_type, type: p.type, ordre: p.ordre })}
+                {label({ id: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle })}
               </th>
             ))}
             <th scope="col" className="text-center">{t('viescolaire.utils.annee')}</th>

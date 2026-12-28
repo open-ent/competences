@@ -82,7 +82,7 @@ export function ReleveView({ child, data }: { child: FamilyChild; data: ReturnTy
           <select id={periodeId} className="form-select" value={periode ?? ''} onChange={(e) => setPeriode(e.target.value === '' ? null : Number(e.target.value))}>
             {data.periodes.map((p) => (
               <option key={p.id_type} value={p.id_type}>
-                {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre })}
+                {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle })}
               </option>
             ))}
             <option value="">{t('viescolaire.utils.annee')}</option>

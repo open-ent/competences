@@ -3,6 +3,7 @@ package fr.openent.competences.controllers;
 import fr.openent.competences.enums.EventStoresCompetences;
 import fr.openent.competences.model.Student;
 import fr.openent.competences.security.AccessExportBulletinFilter;
+import fr.openent.competences.security.utils.WorkflowActionUtils;
 import fr.openent.competences.security.HasExportLSURight;
 import fr.openent.competences.service.*;
 import fr.openent.competences.service.impl.*;
@@ -48,6 +49,7 @@ public class ExportBulletinController extends ControllerHelper {
     private WorkspaceHelper workspaceHelper;
     private EventStore eventStore;
     private final ArchiveService bulletinsService;
+    private final BulletinMailService bulletinMailService;
 
 
     public ExportBulletinController(EventBus eb, Storage storage, EventStore eventStore) {
@@ -57,6 +59,7 @@ public class ExportBulletinController extends ControllerHelper {
         this.workspaceHelper = new WorkspaceHelper(eb, storage);
         exportBulletinService = new DefaultExportBulletinService(eb, storage);
         bulletinsService = new DefaultArchiveBulletinService();
+        bulletinMailService = new DefaultBulletinMailService(new DefaultBulletinMailGateway(eb, storage));
 
     }
 
@@ -99,6 +102,49 @@ public class ExportBulletinController extends ControllerHelper {
                     finalHandler, null, vertx);
             eventStore.createAndStoreEvent(EventStoresCompetences.DO_SCHOOL_REPORT.name(), request);
         });
+    }
+
+    @Post("/export/bulletins/mail")
+    @ApiDoc("Envoie par e-mail aux responsables le bulletin déjà généré de chaque élève de la classe, pour la période")
+    @SecuredAction(value = "send.bulletins.mail", type = ActionType.WORKFLOW)
+    public void sendBulletinsByMail(final HttpServerRequest request) {
+        UserUtils.getUserInfos(eb, request, user -> RequestUtils.bodyToJson(request, params -> {
+            String idStructure = params.getString(ID_STRUCTURE_KEY);
+            String idClasse = params.getString(ID_CLASSE_KEY);
+            Long idPeriode = params.getLong(ID_PERIODE_KEY);
+            JsonArray idStudents = params.getJsonArray(ID_STUDENTS_KEY);
+            if (user == null || idStructure == null || idClasse == null || idPeriode == null || idStudents == null) {
+                badRequest(request);
+                return;
+            }
+            // Droit d'envoi (workflow) + droit d'export des bulletins + établissement de l'utilisateur.
+            boolean canExport = user.isADMC() || WorkflowActionUtils.hasRight(user, CAN_ACCESS_EXPORT_BULLETIN);
+            if (!canExport || !(user.isADMC() || user.getStructures().contains(idStructure))) {
+                unauthorized(request);
+                return;
+            }
+            String periodLabel = params.getString("periodLabel", "");
+            JsonObject message = new JsonObject()
+                    .put("structure", idStructure)
+                    .put("classe", idClasse)
+                    .put("period", idPeriode)
+                    .put("periodLabel", periodLabel.length() > 100 ? periodLabel.substring(0, 100) : periodLabel)
+                    .put("studentIds", idStudents)
+                    .put("author", new JsonObject().put("id", user.getUserId()).put("name", user.getUsername()))
+                    .put("domain", getHost(request))
+                    .put("locale", I18n.acceptLanguage(request))
+                    .put("baseUrl", Renders.getScheme(request) + "://" + Renders.getHost(request));
+            bulletinMailService.send(message)
+                    .onSuccess(report -> Renders.renderJson(request, report))
+                    .onFailure(err -> {
+                        log.error("[Competences@sendBulletinsByMail] " + err.getMessage());
+                        if (err.getMessage() != null && err.getMessage().startsWith("studentIds")) {
+                            badRequest(request, err.getMessage());
+                        } else {
+                            Renders.renderJson(request, new JsonObject().put("error", "bulletin.mail.unavailable"), 503);
+                        }
+                    });
+        }));
     }
 
     @Post("/informations/bulletins/ce")

@@ -11,6 +11,8 @@ export interface AcquisRaw {
   id_matiere: string;
   libelleMatiere: string;
   idClasse: string;
+  /** Option facultative (modalité « F » du service) : la moyenne est montrée mais exclue de la moyenne générale. */
+  facultatif?: boolean;
   rank?: number;
   teachers?: Array<{ firstName: string; name: string; id: string }>;
   appreciations?: Array<{ id_periode: number | null; appreciationByClasse: Array<{ idClasse: string; appreciation: string }> }>;
@@ -28,6 +30,7 @@ export interface AcquisRow {
   idMatiere: string;
   libelle: string;
   idClasse: string;
+  facultatif: boolean;
   teachers: string[];
   appreciation: string;
   /** Moyenne finale si elle a été saisie, sinon la moyenne calculée, sinon « NN ». */
@@ -60,6 +63,7 @@ export function acquisRow(raw: AcquisRaw, periode: number, table: Conversion[]):
     idMatiere: raw.id_matiere,
     libelle: raw.libelleMatiere,
     idClasse: raw.idClasse,
+    facultatif: raw.facultatif === true,
     teachers: (raw.teachers ?? []).map((t) => `${t.firstName?.[0] ?? ''}. ${t.name}`.trim()),
     appreciation,
     moyenneEleve: finale ? (finale.moyenneFinale ?? NN) : moyenne && moyenne.moyenne !== null ? moyenne.moyenne : NN,
@@ -88,6 +92,15 @@ export function isEmptyRow(row: AcquisRow, raw: AcquisRaw, periode: number): boo
 export function moyenneGenerale(values: Array<number | string>): string {
   const numbers = values.map((v) => Number(String(v).replace(',', '.'))).filter((n) => !Number.isNaN(n));
   return numbers.length === 0 ? NN : (numbers.reduce((a, b) => a + b, 0) / numbers.length).toFixed(2);
+}
+
+/**
+ * Moyennes générales de l'élève et de la classe : les matières facultatives gardent leur ligne mais n'y comptent pas.
+ * Exemple : 18 en latin (facultatif) et 10 en mathématiques donnent 10,00.
+ */
+export function moyennesGenerales(rows: AcquisRow[]): { eleve: string; classe: string } {
+  const comptees = rows.filter((r) => !r.facultatif);
+  return { eleve: moyenneGenerale(comptees.map((r) => r.moyenneEleve)), classe: moyenneGenerale(comptees.map((r) => r.moyenneClasse)) };
 }
 
 // ── Avis, synthèses et vie scolaire ──────────────────────────────────────────

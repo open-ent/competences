@@ -21,6 +21,7 @@ import fr.openent.competences.Competences;
 import fr.openent.competences.Utils;
 import fr.openent.competences.bean.NoteDevoir;
 import fr.openent.competences.constants.Field;
+import fr.openent.competences.enums.AverageRounding;
 import fr.openent.competences.helper.DateHelper;
 import fr.openent.competences.helper.NumberHelper;
 import fr.openent.competences.helpers.ExportEvaluationHelper;
@@ -1902,7 +1903,7 @@ public class DefaultExportService implements ExportService {
                     utilsService.getSubTopicCoeff(structureId, idGroupClasse).onComplete(subTopicCoefPromise);
                     futuresList.add(subTopicCoefPromise.future());
 
-                    utilsService.getServices(structureId, idGroupClasse, FutureHelper.handler(servicesPromise));
+                    utilsService.getServices(structureId, idGroupClasse, periodId, FutureHelper.handler(servicesPromise));
                     futuresList.add(servicesPromise.future());
 
                     // devoirs de l'eleve (avec ses notes) sous forme d'objet JSON
@@ -2116,7 +2117,12 @@ public class DefaultExportService implements ExportService {
                 .put(ACTION, "eleve.getUsers")
                 .put(Field.IDUSERS, idEnseignants);
 
-        eb.request(Competences.VIESCO_BUS_ADDRESS, action, handlerToAsyncHandler(message -> {
+        // Arrondi d'affichage des moyennes réglé par l'établissement (au dixième si illisible)
+        final String etabId = etabJson.getString(Field.ID);
+        final Future<AverageRounding> roundingFuture = etabId == null
+                ? Future.succeededFuture(AverageRounding.TENTH)
+                : structureOptionsService.getAverageRounding(etabId).recover(err -> Future.succeededFuture(AverageRounding.TENTH));
+        eb.request(Competences.VIESCO_BUS_ADDRESS, action, handlerToAsyncHandler(message -> roundingFuture.onSuccess(rounding -> {
             JsonObject body = message.body();
             if (OK.equals(body.getString(STATUS))) {
                 JsonArray users = body.getJsonArray(RESULTS);
@@ -2153,7 +2159,7 @@ public class DefaultExportService implements ExportService {
                                     .filter(moyennesFinale -> subjectId.equals(moyennesFinale.getString(Field.ID_MATIERE)))
                                     .findFirst().orElse(new JsonObject());
 
-                            getDevoirsByMatiere(devoirsJson, subject, services, moyenneFinale, multiTeachers);
+                            getDevoirsByMatiere(devoirsJson, subject, services, moyenneFinale, multiTeachers, rounding);
                             addSubjectsTeacherNames(subject, services, users, multiTeachers, periodeJson.getString(Field.START_DATE),
                                     periodeJson.getString(Field.END_DATE));
                         });
@@ -2185,7 +2191,7 @@ public class DefaultExportService implements ExportService {
                 log.error(error + "\n" + body.encode() + "\n");
                 handler.handle(new Either.Left<>(body.getString("message")));
             }
-        }));
+        })));
     }
 
     private void addSubjectsTeacherNames(JsonObject subject, List<Service> services, JsonArray users, JsonArray multiTeachers,
@@ -2255,9 +2261,10 @@ public class DefaultExportService implements ExportService {
      * @param matiere       la matière dont on cherche les devoirs.
      * @param services
      * @param moyenneFinale
+     * @param rounding      arrondi d'affichage des moyennes recalculées (une moyenne finale saisie reste telle quelle)
      */
     private void getDevoirsByMatiere(JsonArray devoirsJson, JsonObject matiere, List<Service> services, JsonObject moyenneFinale,
-                                     final JsonArray multiTeachers) {
+                                     final JsonArray multiTeachers, final AverageRounding rounding) {
         DecimalFormat df = new DecimalFormat("0.#");
         df.setRoundingMode(RoundingMode.HALF_UP);//with this mode 2.125 -> 2.13 without 2.125 -> 2.12
 
@@ -2363,12 +2370,32 @@ public class DefaultExportService implements ExportService {
             }
         }
 
-        handleHasDevoirMatiere(matiere, services, listeNoteDevoirs, listNotesSousMatiere, devoirsSousMat, idMatiere, hasDevoirs, multiTeachers);
+        handleHasDevoirMatiere(matiere, services, listeNoteDevoirs, listNotesSousMatiere, devoirsSousMat, idMatiere, hasDevoirs, multiTeachers, rounding);
+    }
+
+    /**
+     * Moyenne à afficher : recalculée depuis la valeur non arrondie selon l'arrondi de l'établissement ;
+     * « NN » ou valeur non numérique restent inchangés. Exemple : 12,37 donne 12.4, 12.5 ou 12.
+     */
+    static String displayedAverage(JsonObject average, AverageRounding rounding) {
+        Object shown = average.getValue(MOYENNE);
+        if (shown == null) return null;
+        Object unround = average.getValue(Field.UNROUND_AVERAGE);
+        if (rounding == AverageRounding.TENTH || !(unround instanceof Number)) return shown.toString();
+        return formatAverage(((Number) unround).doubleValue(), rounding);
+    }
+
+    /** Texte d'une moyenne arrondie : « 12 » ou « 12.5 » pour le demi-point et l'unité, « 12.4 » (historique) au dixième. */
+    static String formatAverage(double value, AverageRounding rounding) {
+        double rounded = NumberHelper.roundAverage(value, rounding);
+        if (rounding != AverageRounding.TENTH && rounded == Math.rint(rounded)) return Long.toString((long) rounded);
+        return Double.toString(rounded);
     }
 
     private void handleHasDevoirMatiere(JsonObject matiere, List<Service> services, List<NoteDevoir> listeNoteDevoirs,
                                         Map<Long, List<NoteDevoir>> listNotesSousMatiere, Map<String,
-            Map<Long, JsonArray>> devoirsSousMat, String idMatiere, boolean hasDevoirs, final JsonArray multiTeachers) {
+            Map<Long, JsonArray>> devoirsSousMat, String idMatiere, boolean hasDevoirs, final JsonArray multiTeachers,
+                                        final AverageRounding rounding) {
         if (hasDevoirs) {
             Boolean statistiques = false;
             Boolean annual = false;
@@ -2380,7 +2407,7 @@ public class DefaultExportService implements ExportService {
             if (matiere.getString(MOYENNE).equals(Field.NN)) {
                 JsonObject moyenneMatiere = utilsService.calculMoyenne(listeNoteDevoirs, statistiques, diviseur, annual);
                 if (moyenneMatiere.getValue(MOYENNE) != null && sousMatieres.size() == 0) {
-                    matiere.put(MOYENNE, moyenneMatiere.getValue(MOYENNE).toString());
+                    matiere.put(MOYENNE, displayedAverage(moyenneMatiere, rounding));
                 }
             }
             matiere.put("hasDiviseurMatiere", !matiere.getValue(MOYENNE).equals("NN"));
@@ -2397,7 +2424,7 @@ public class DefaultExportService implements ExportService {
                 JsonObject moySousMatiere = null;
                 if (isNotNull(notesSousMat)) {
                     moySousMatiere = utilsService.calculMoyenne(notesSousMat, statistiques, diviseur, annual);
-                    moy = moySousMatiere.getValue(MOYENNE).toString();
+                    moy = displayedAverage(moySousMatiere, rounding);
                     if (!moy.equals(Field.NN))
                         moy += "/20";
                 }
@@ -2472,7 +2499,7 @@ public class DefaultExportService implements ExportService {
                 }
             }
             if (coefficient != 0)
-                matiere.put(MOYENNE, NumberHelper.roundUpTenth(moyenneTotal / coefficient) + "/20");
+                matiere.put(MOYENNE, formatAverage(moyenneTotal / coefficient, rounding) + "/20");
 
             matiere.put(Field.SOUS_MATIERES + Field._TAIL, sousMatieresWithoutFirst);
         }
