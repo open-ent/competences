@@ -984,5 +984,17 @@
   "competences.react.default.level.label": "Niveau par défaut — [[name]]",
   "competences.react.default.level.none": "—",
   "competences.react.default.level.hint": "Niveau par défaut de cette compétence : les cases encore vides de la grille le reçoivent, maintenant et à chaque ouverture de cette évaluation. Choisir « — » arrête le remplissage ; les niveaux déjà posés ne changent pas. Exemple : choisir 3 sur la compétence D1.1 met 3 chez tous les élèves qui n'ont pas encore de niveau.",
-  "competences.react.default.level.filled": "Niveau par défaut posé sur [[count]] case(s) vide(s)."
+  "competences.react.default.level.filled": "Niveau par défaut posé sur [[count]] case(s) vide(s).",
+  "competences.react.corrige.title": "Corrigé de l'évaluation",
+  "competences.react.corrige.hint": "Déposez un fichier (10 Mo au plus). Tant que vous ne le publiez pas, vous seul le voyez ; une fois publié, les élèves de la classe et leurs responsables l'ouvrent depuis la fiche de l'évaluation. Exemple : déposez « corrige-controle-3.pdf », vérifiez-le, puis cliquez sur « Publier le corrigé » après avoir rendu les copies.",
+  "competences.react.corrige.choose": "Choisir le fichier du corrigé",
+  "competences.react.corrige.replace": "Remplacer le fichier (le nouveau fichier n'est pas publié)",
+  "competences.react.corrige.state.draft": "Non publié : seul l'enseignant le voit.",
+  "competences.react.corrige.state.published": "Publié : la classe et les responsables peuvent l'ouvrir.",
+  "competences.react.corrige.publish": "Publier le corrigé",
+  "competences.react.corrige.unpublish": "Retirer la publication",
+  "competences.react.corrige.remove": "Supprimer le corrigé",
+  "competences.react.corrige.too.large": "Le fichier « [[name]] » dépasse la taille maximale de 10 Mo.",
+  "competences.react.corrige.error": "L'opération sur le corrigé a échoué. Réessayez ; si le problème continue, vérifiez la taille du fichier (10 Mo au plus).",
+  "competences.react.corrige.family.title": "Corrigé"
 }
