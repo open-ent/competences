@@ -20,6 +20,7 @@ import {
   yearRow,
 } from '../releve';
 import { FicheEleve } from '../features/FicheEleve';
+import { GraphiqueMoyennes } from '../features/GraphiqueMoyennes';
 import { gridKeyDown } from '../gridNav';
 import { isChefEtabOrHeadTeacher, isValidClasse, matieresForClasse, sortClasses } from '../rules';
 import { noteWrite, parseSaisie, saisieDisplay, sortEleves } from '../saisie';
@@ -199,6 +200,7 @@ function PeriodView({ classe, matiereId, periode, periodes }: ViewProps & { peri
   const [exporting, setExporting] = useState(false);
   const [confirmClear, setConfirmClear] = useState<{ eleveId: string; previous: string } | null>(null);
   const [ficheId, setFicheId] = useState<string | null>(null);
+  const [graphing, setGraphing] = useState(false);
   const pickEleve = (e: { target: EventTarget }) => {
     const id = (e.target as HTMLElement).closest<HTMLElement>('[data-eleve]')?.dataset.eleve;
     if (id) setFicheId(id);
@@ -221,6 +223,7 @@ function PeriodView({ classe, matiereId, periode, periodes }: ViewProps & { peri
   const releve = releveQuery.data;
   const annotations = annotationsQuery.data ?? [];
   const eleves = sortEleves(releve.eleves);
+  const eleveLabel = (e: (typeof eleves)[number]) => e.displayName ?? `${e.lastName ?? ''} ${e.firstName ?? ''}`.trim();
   const matiere = data.matieres.find((m) => m.id === matiereId);
   const sousMatieres = matiere?.sousMatieres ?? [];
   const locked = isReleveLocked(periode, today, chefOrHead);
@@ -281,11 +284,24 @@ function PeriodView({ classe, matiereId, periode, periodes }: ViewProps & { peri
 
   return (
     <div className="d-flex flex-column gap-16">
-      <div className="d-flex justify-content-end">
+      <div className="d-flex justify-content-end align-items-center gap-12">
+        {!ficheId && <span className="small text-muted">{t('competences.react.releve.graph.pick')}</span>}
+        <Button type="button" color="secondary" variant="outline" disabled={!ficheId || !eleves.some((e) => e.id === ficheId)} onClick={() => setGraphing(true)}>
+          {t('competences.react.releve.graph.button')}
+        </Button>
         <Button type="button" color="secondary" variant="outline" onClick={() => setExporting(true)}>
           {t('evaluations.export.file')}
         </Button>
       </div>
+      {graphing && ficheId && eleves.some((e) => e.id === ficheId) && (
+        <GraphiqueMoyennes
+          classe={classe}
+          eleveId={ficheId}
+          eleveNom={eleveLabel(eleves.find((e) => e.id === ficheId)!)}
+          periodeId={periode.id_type}
+          onClose={() => setGraphing(false)}
+        />
+      )}
       {exporting && matiere && (
         <ExportReleve
           classe={classe}

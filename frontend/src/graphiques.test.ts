@@ -47,3 +47,25 @@ describe('comparaison entre périodes', () => {
     ]);
   });
 });
+
+import { moyennesSeries, radarVertices } from './graphiques';
+
+describe('graphique des moyennes du relevé', () => {
+  const row = (label: string, moyenneEleve: number | null, moyenneClasse: number | null) => ({
+    label, niveauEleve: 0, niveauClasse: 0, repartition: [0, 0, 0, 0], moyenneEleve, moyenneClasse, min: null, max: null,
+  });
+  it('écarte les matières sans aucune moyenne, garde celles où seule la classe manque', () => {
+    const r = moyennesSeries([row('Maths', 14, 12.5), row('Latin', null, null), row('Arts', 16, null)]);
+    expect(r.categories).toEqual(['Maths', 'Arts']);
+    expect(r.eleve).toEqual([14, 16]);
+    expect(r.classe).toEqual([12.5, null]);
+  });
+  it('un relevé sans moyenne ne donne aucun axe', () => {
+    expect(moyennesSeries([row('Latin', null, null)]).categories).toEqual([]);
+  });
+  it('le radar saute un axe sans valeur au lieu de le ramener à zéro', () => {
+    const point = (i: number, v: number) => [i, v];
+    expect(radarVertices([3, null, 2], point)).toBe('0,3 2,2');
+    expect(radarVertices([null, null], point)).toBe('');
+  });
+});

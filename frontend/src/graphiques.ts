@@ -96,3 +96,21 @@ export function comparisonSeries(
     series: byPeriode.map((p) => ({ label: p.label, values: categories.map((c) => { const r = p.rows.find((x) => x.label === c); return r ? value(r) : null; }) })),
   };
 }
+
+/**
+ * Moyennes sur 20 de l'élève et de la classe, matière par matière (graphique des résultats du relevé).
+ * Une matière sans aucune moyenne (« NN ») n'est pas représentée : elle ne dessine pas un faux point à
+ * zéro. Quand seule la moyenne de la classe manque, la matière reste, avec « — » dans le tableau.
+ */
+export function moyennesSeries(rows: GraphRow[]): { categories: string[]; eleve: Array<number | null>; classe: Array<number | null> } {
+  const kept = rows.filter((r) => r.moyenneEleve !== null || r.moyenneClasse !== null);
+  return { categories: kept.map((r) => r.label), eleve: kept.map((r) => r.moyenneEleve), classe: kept.map((r) => r.moyenneClasse) };
+}
+
+/**
+ * Sommets d'un polygone de radar : un axe sans valeur (`null`) est sauté plutôt que ramené à zéro,
+ * pour que la forme ne plonge pas au centre sur une matière non notée.
+ */
+export function radarVertices(values: Array<number | null>, point: (index: number, value: number) => number[]): string {
+  return values.flatMap((v, i) => (v === null ? [] : [point(i, v).join(',')])).join(' ');
+}

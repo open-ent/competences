@@ -1002,5 +1002,15 @@
   "competences.react.corrige.remove": "Delete the answer key",
   "competences.react.corrige.too.large": "The file \"[[name]]\" exceeds the 10 MB limit.",
   "competences.react.corrige.error": "The operation on the answer key failed. Try again; if it continues, check the file size (10 MB maximum).",
-  "competences.react.corrige.family.title": "Answer key"
+  "competences.react.corrige.family.title": "Answer key",
+  "competences.react.releve.graph.title": "Average chart",
+  "competences.react.releve.graph.button": "Student chart",
+  "competences.react.releve.graph.pick": "Click a student's name to show their chart.",
+  "competences.react.releve.graph.hint": "One average out of 20 per subject: the student's and the class's. Example: if Mathematics shows 14 for the student and 12.5 for the class, the student is above the class in that subject. A subject without any grade is not shown.",
+  "competences.react.releve.graph.empty": "No average to chart for this period.",
+  "competences.react.suivi.acquisitions.title": "Achievements chart",
+  "competences.react.suivi.acquisitions.hint": "One axis per domain of the framework, with the student's level from 1 (insufficient mastery) to 4 (very good mastery) over the period chosen at the top of the screen. Example: tick \"Final level\" to see what the teacher set, \"Level reached\" to see the evaluations alone; tick both to compare them. A domain without any graded evaluation is not shown.",
+  "competences.react.suivi.acquisitions.positionnement": "Positionings taken into account",
+  "competences.react.suivi.acquisitions.atteint": "Level reached",
+  "competences.react.suivi.acquisitions.final": "Final level"
 }
