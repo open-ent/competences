@@ -71,4 +71,26 @@ public class CorrigeHelperTest {
         assertEquals(Arrays.asList("6A", "6B"), CorrigeHelper.column(rows, "id_groupe"));
         assertTrue(CorrigeHelper.column(null, "x").isEmpty());
     }
+
+    @Test
+    public void gestionReserveeAuPersonnelEtAuxEnseignants() {
+        assertTrue(CorrigeHelper.isStaffType("Teacher"));
+        assertTrue(CorrigeHelper.isStaffType("Personnel"));
+        assertFalse(CorrigeHelper.isStaffType("Student"));
+        assertFalse(CorrigeHelper.isStaffType("Relative"));
+        assertFalse(CorrigeHelper.isStaffType(null));
+    }
+
+    @Test
+    public void decisionDeGestionDuCorrige() {
+        CorrigeHelper.ManageAccess nf = CorrigeHelper.ManageAccess.NOT_FOUND;
+        CorrigeHelper.ManageAccess ok = CorrigeHelper.ManageAccess.ALLOWED;
+        CorrigeHelper.ManageAccess ko = CorrigeHelper.ManageAccess.FORBIDDEN;
+        assertEquals(nf, CorrigeHelper.manageAccess("Teacher", false, true, true));
+        assertEquals(ko, CorrigeHelper.manageAccess("Student", true, true, true));
+        assertEquals(ko, CorrigeHelper.manageAccess("Student", false, true, true));
+        assertEquals(ok, CorrigeHelper.manageAccess("Teacher", true, false, true));
+        assertEquals(ko, CorrigeHelper.manageAccess("Teacher", true, false, false));
+        assertEquals(ok, CorrigeHelper.manageAccess("Personnel", true, true, false));
+    }
 }
