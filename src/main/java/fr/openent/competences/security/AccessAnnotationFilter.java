@@ -43,8 +43,7 @@ public class AccessAnnotationFilter implements ResourcesProvider {
     public void authorize(final HttpServerRequest resourceRequest, Binding binding,
                           UserInfos user, final Handler<Boolean> handler) {
 
-        if (user.isADMC() || new WorkflowActionUtils().hasRight(user,
-                WorkflowActions.ADMIN_RIGHT.toString())) {
+        if (user.isADMC() || WorkflowActionUtils.hasAdminRight(user)) {
             handler.handle(true);
         } else {
             switch (user.getType()) {

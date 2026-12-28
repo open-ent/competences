@@ -16,21 +16,21 @@ public class AccessChildrenParentFilterEtablissementId implements ResourcesProvi
     @Override
     public void authorize(final HttpServerRequest request, Binding binding, UserInfos user, Handler<Boolean> handler) {
         final String idStructure = WorkflowActionUtils.getParamStructure(request);
-        final boolean isInStructure = user.getStructures().contains(idStructure);
+        final boolean isInStructure = idStructure != null && user.getStructures() != null && user.getStructures().contains(idStructure);
 
-        boolean isAdminTeacherPersonnel = WorkflowActionUtils.hasRight(user, WorkflowActions.ADMIN_RIGHT.toString())
+        boolean isAdminTeacherPersonnel = WorkflowActionUtils.hasAdminRight(user)
                 || Field.PERSONNEL.equals(user.getType()) || Field.TEACHER_PROFIL.equals(user.getType());
 
         if ("GET".equals(request.method().toString())) {
             handler.handle(isInStructure && (isAdminTeacherPersonnel
                     || user.getUserId().equals(request.params().get(ID_ELEVE_KEY))
-                    || user.getChildrenIds().contains(request.params().get(ID_ELEVE_KEY)))
+                    || AccessChildrenParentFilter.isMyChild(user, request.params().get(ID_ELEVE_KEY)))
             );
         } else {
             RequestUtils.bodyToJson(request, params -> {
                 handler.handle(isAdminTeacherPersonnel
                         || user.getUserId().equals(params.getString(ID_ELEVE_KEY))
-                        || user.getChildrenIds().contains(params.getString(ID_ELEVE_KEY))
+                        || AccessChildrenParentFilter.isMyChild(user, params.getString(ID_ELEVE_KEY))
                 );
             });
         }

@@ -576,7 +576,7 @@ public class DefaultElementBilanPeriodiqueService extends SqlCrudService impleme
     }
     public void getClasseProjets (String idStructure, UserInfos user, Handler<Either<String, JsonArray>> handler){
         Promise<JsonArray> classesElemPromise = Promise.promise();
-        if(WorkflowActionUtils.hasRight(user, WorkflowActions.ADMIN_RIGHT.toString())){
+        if(WorkflowActionUtils.hasAdminRight(user)){
             getClassesElementsBilanPeriodique(idStructure, event -> formate(classesElemPromise, event));
         }
         else{
@@ -1175,8 +1175,7 @@ public class DefaultElementBilanPeriodiqueService extends SqlCrudService impleme
                         final String idEleve = resource.getString("id_eleve");
                         final String idClasse = resource.getString("id_classe");
                         final String idEtablissement = resource.getString("id_etablissement");
-                        final boolean isAdmin = WorkflowActionUtils.hasRight(user,
-                                WorkflowActions.ADMIN_RIGHT.toString());
+                        final boolean isAdmin = WorkflowActionUtils.hasAdminRight(user);
 
                         Promise<Boolean> validateElementPromise = Promise.promise();
                         if(isAdmin){

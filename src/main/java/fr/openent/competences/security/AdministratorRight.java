@@ -34,8 +34,8 @@ public class AdministratorRight implements ResourcesProvider {
     @Override
     public void authorize(HttpServerRequest resourceRequest, Binding binding, UserInfos user, Handler<Boolean> handler) {
         String structureId = WorkflowActionUtils.getParamStructure(resourceRequest);
-        boolean allowViesco = WorkflowActionUtils.hasRight(user, WorkflowActions.ADMIN_RIGHT.toString());
+        boolean allowViesco = WorkflowActionUtils.hasAdminRight(user);
         boolean allowCompetences = WorkflowActionUtils.hasRight(user, WorkflowActions.COMPETENCES_ACCESS.toString());
-        handler.handle(user.isADMC() || (structureId != null && user.getStructures().contains(structureId) && allowViesco && allowCompetences));
+        handler.handle(user.isADMC() || (structureId != null && user.getStructures() != null && user.getStructures().contains(structureId) && allowViesco && allowCompetences));
     }
 }

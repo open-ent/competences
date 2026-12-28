@@ -104,7 +104,7 @@ public class DevoirController extends ControllerHelper {
                 Integer iLimit = limit == null ? null : Integer.valueOf(limit);
 
                 // si l'utilisateur a la fonction d'admin
-                if(WorkflowActionUtils.hasRight(user, WorkflowActions.ADMIN_RIGHT.toString()) && !forStudentReleve) {
+                if(WorkflowActionUtils.hasAdminRight(user) && !forStudentReleve) {
                     devoirsService.listDevoirsChefEtab(user, idEtablissement, iLimit, getDevoirHandler(request));
                 } else {
                     String idClasse = request.params().get(Field.IDCLASSE);

@@ -214,7 +214,7 @@ public class AppreciationController extends ControllerHelper {
                                                        final String idEtablissement, final UserInfos user, final JsonObject appreciation,
                                                        final Boolean isHeadTeacher) {
         // si chef etab ou prof principal sur la classe, on ne fait pas plus de controles (date fin de saisie, matiere)
-        if(new WorkflowActionUtils().hasRight(user, WorkflowActions.ADMIN_RIGHT.toString())
+        if(WorkflowActionUtils.hasAdminRight(user)
                 || isHeadTeacher) {
             appreciationService.createOrUpdateAppreciationClasse(appreciation.getString("appreciation"),
                     idClasse,

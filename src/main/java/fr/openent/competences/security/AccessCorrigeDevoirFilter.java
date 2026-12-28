@@ -71,7 +71,7 @@ public class AccessCorrigeDevoirFilter implements ResourcesProvider {
             handler.handle(false);
             return;
         }
-        final boolean isAdmin = user.isADMC() || WorkflowActionUtils.hasRight(user, WorkflowActions.ADMIN_RIGHT.toString());
+        final boolean isAdmin = user.isADMC() || WorkflowActionUtils.hasAdminRight(user);
         request.pause();
         lookup.find(idDevoir, user.getUserId(), found -> {
             CorrigeHelper.ManageAccess access = CorrigeHelper.manageAccess(user.getType(), found[0], isAdmin, found[1]);

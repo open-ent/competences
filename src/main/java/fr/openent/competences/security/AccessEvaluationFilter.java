@@ -38,7 +38,7 @@ public class AccessEvaluationFilter implements ResourcesProvider {
     public void authorize(final HttpServerRequest resourceRequest, Binding binding,
                           final UserInfos user, final Handler<Boolean> handler) {
 
-        boolean isAdmin = user.isADMC() || WorkflowActionUtils.hasRight(user, WorkflowActions.ADMIN_RIGHT.toString());
+        boolean isAdmin = user.isADMC() || WorkflowActionUtils.hasAdminRight(user);
         resourceRequest.pause();
 
         if (isAdmin) {
@@ -48,7 +48,10 @@ public class AccessEvaluationFilter implements ResourcesProvider {
             if ("Teacher".equals(user.getType())) {
 
                 if (!resourceRequest.params().contains(Field.IDDEVOIR)) {
+                    // Sans return, le code suivant répondait une seconde fois (NumberFormatException sur null).
+                    resourceRequest.resume();
                     handler.handle(false);
+                    return;
                 }
                 try {
                     final Long idDevoir = Long.parseLong(resourceRequest.params().get(Field.IDDEVOIR));
