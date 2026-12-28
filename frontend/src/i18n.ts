@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import Backend from 'i18next-http-backend';
 import { initReactI18next } from 'react-i18next';
+import { INTERPOLATION } from './i18nConfig';
 
 // Clés i18n ENT PLATES avec des points → keySeparator/nsSeparator désactivés.
 // `viescolaire` porte les libellés de période (`viescolaire.periode.N`), que l'AngularJS
@@ -20,7 +21,7 @@ i18n
     lng: 'fr',
     keySeparator: false,
     nsSeparator: false,
-    interpolation: { escapeValue: false, prefix: '[[', suffix: ']]' },
+    interpolation: { ...INTERPOLATION },
     debug: false,
   });
 
