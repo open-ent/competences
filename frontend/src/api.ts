@@ -400,6 +400,19 @@ export const getSkillAverageOption = async (structureId: string): Promise<boolea
   }
 };
 
+/** Arrondi d'affichage des moyennes de l'établissement (`TENTH` par défaut si la lecture échoue). */
+export const getAverageRounding = async (structureId: string): Promise<string> => {
+  try {
+    return (await getJson<{ average_rounding?: string }>(`/competences/structure/${structureId}/options/averageRounding`))?.average_rounding ?? 'TENTH';
+  } catch {
+    return 'TENTH';
+  }
+};
+
+/** Règle l'arrondi d'affichage des moyennes de l'établissement (réservé à la direction). */
+export const saveAverageRounding = (structureId: string, mode: string) =>
+  send('POST', `/competences/structure/options/averageRounding?structureId=${structureId}`, { structureId, average_rounding: mode });
+
 /** Niveau final d'une compétence pour l'élève, sur une période (`null` = l'année). */
 export const saveNiveauFinal = (body: {
   id_periode: number | null;

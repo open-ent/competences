@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import * as api from '../api';
 import { drawDomaineChart } from '../features/bulletinGraph';
 import { graphRows } from '../graphiques';
+import { AverageRoundingOption } from '../features/AverageRoundingOption';
 import { ReportModels } from '../features/ReportModels';
 import { applyModel, BULLETIN_OPTIONS, bulletinBody, bulletinPeriodes, orientationDefaultKey, PrintOptions } from '../bulletins';
 import { usePeriodeLabel } from '../features/Filters';
@@ -313,6 +314,7 @@ export function Bulletins() {
 
       <section className="card p-16 d-flex flex-column gap-12">
         <h2 className="h6 mb-0">{t('viescolaire.utils.options')}</h2>
+        <AverageRoundingOption canEdit={!!viewer?.isAdmin} />
         <ReportModels
           selectedId={modelId}
           print={print}
