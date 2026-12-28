@@ -69,6 +69,8 @@ export interface TypePeriode {
   /** 0 = année, 2 = semestre, 3 = trimestre (cf. `viescolaire.periode.N`). */
   type: number;
   ordre?: number;
+  /** Nom d'une période spécifique (famille 4 : brevet blanc, bac blanc…) ; absent pour année, semestre, trimestre. */
+  libelle?: string | null;
 }
 
 export interface TypeSousMatiere {
@@ -211,6 +213,8 @@ export interface PeriodeClasse {
   id_type: number;
   type: number;
   ordre: number;
+  /** Nom d'une période spécifique (famille 4) ; absent pour année, semestre, trimestre. */
+  libelle?: string | null;
   timestamp_dt: string;
   timestamp_fn: string;
   date_fin_saisie: string | null;

@@ -115,7 +115,7 @@ export function SuiviEleve() {
             <select id={periodeId} className="form-select" value={periodeKey} disabled={!classeId} onChange={(e) => setPeriodeKey(e.target.value)}>
               {periodes.map((p) => (
                 <option key={p.id_type} value={String(p.id_type)}>
-                  {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre })}
+                  {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle })}
                 </option>
               ))}
               <option value="annee">{t('viescolaire.utils.annee')}</option>

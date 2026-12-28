@@ -1639,7 +1639,7 @@ public class DefaultDevoirService extends SqlCrudService implements fr.openent.c
                     matieres.addAll(matieresFuture.result());
                     groups.addAll(groupsFuture.result());
 
-                    Future<JsonArray> servicesFuture = utilsService.getServices(structureId, groups);
+                    Future<JsonArray> servicesFuture = utilsService.getServices(structureId, groups, periodId);
                     Future<JsonArray> multiTeachersFuture =  utilsService.getMultiTeachers(structureId, groups,
                             periodId != null ? periodId.intValue() : null);
 
@@ -1822,7 +1822,7 @@ public class DefaultDevoirService extends SqlCrudService implements fr.openent.c
                 JsonArray groups = groupsPromise.future().result();
 
                 Promise<JsonArray> servicesPromise = Promise.promise();
-                utilsService.getServices(idEtablissement, groups,
+                utilsService.getServices(idEtablissement, groups, idPeriode,
                         servicesEvent -> formate(servicesPromise, servicesEvent)
                 );
 

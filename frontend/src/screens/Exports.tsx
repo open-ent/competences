@@ -361,7 +361,7 @@ function LsuExport() {
                       onChange={() => toggle(setPeriodeTypes, p.id_type)}
                     />
                     <label htmlFor={`lsu-periode-${p.id_type}`} className="form-check-label">
-                      {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre })}
+                      {periodeLabel({ id: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle })}
                     </label>
                   </div>
                 ))}
@@ -570,12 +570,12 @@ function LsuExport() {
 }
 
 function periodeLabelOf(
-  periodes: Array<{ id_type: number; type: number; ordre: number }>,
+  periodes: Array<{ id_type: number; type: number; ordre: number; libelle?: string | null }>,
   idType: number,
-  label: (p: { id: number; type: number; ordre?: number }) => string,
+  label: (p: { id: number; type: number; ordre?: number; libelle?: string | null }) => string,
 ) {
   const p = periodes.find((x) => x.id_type === idType);
-  return p ? label({ id: p.id_type, type: p.type, ordre: p.ordre }) : String(idType);
+  return p ? label({ id: p.id_type, type: p.type, ordre: p.ordre, libelle: p.libelle }) : String(idType);
 }
 
 // ── Archives ──────────────────────────────────────────────────────────────────

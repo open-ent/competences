@@ -47,15 +47,16 @@ export function StructureSelect({ className }: { className?: string }) {
 }
 
 /**
- * Libellé d'un type de période : « Trimestre 1 », « Semestre 2 », ou « Année » pour l'entrée
- * d'identifiant `null` (`getI18nPeriode`).
+ * Libellé d'un type de période : « Trimestre 1 », « Semestre 2 », le nom d'une période spécifique (« Brevet blanc »),
+ * ou « Année » pour l'entrée d'identifiant `null` (`getI18nPeriode`).
  */
 export function usePeriodeLabel() {
   const { t } = useTranslation(['competences', 'viescolaire', 'common']);
   return (periode: TypePeriode) =>
     periode.id === null
       ? t('viescolaire.utils.annee')
-      : `${t(`viescolaire.periode.${periode.type}`)} ${periode.ordre ?? ''}`.trim();
+      : // période spécifique (ex. « Brevet blanc ») : son nom remplace « famille + rang »
+        periode.libelle?.trim() || `${t(`viescolaire.periode.${periode.type}`)} ${periode.ordre ?? ''}`.trim();
 }
 
 /** Période : l'entrée « Année » vaut absence de filtre. */

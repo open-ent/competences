@@ -440,7 +440,7 @@ function SaisieView(props: SaisieViewProps) {
               <dt>{t('viescolaire.utils.periode')}</dt>
               <dd>
                 {props.periode
-                  ? periodeLabel({ id: props.periode.id_type, type: props.periode.type, ordre: props.periode.ordre })
+                  ? periodeLabel({ id: props.periode.id_type, type: props.periode.type, ordre: props.periode.ordre, libelle: props.periode.libelle })
                   : '—'}
               </dd>
               <dt>{t('date')}</dt>

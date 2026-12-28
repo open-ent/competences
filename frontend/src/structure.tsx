@@ -132,7 +132,7 @@ export function useStructureData() {
   });
   const matieres = useQuery({ queryKey: key('matieres'), queryFn: () => api.getMatieres(structureId), enabled });
   const types = useQuery({ queryKey: key('types'), queryFn: () => api.getTypes(structureId), enabled });
-  const periodes = useQuery({ queryKey: ['competences', 'type-periodes'], queryFn: api.getTypePeriodes, staleTime: Infinity });
+  const periodes = useQuery({ queryKey: key('type-periodes'), queryFn: () => api.getTypePeriodes(structureId), enabled, staleTime: Infinity });
   const sousMatieres = useQuery({ queryKey: key('sous-matieres'), queryFn: () => api.getTypeSousMatieres(structureId), enabled });
   const enseignants = useQuery({ queryKey: key('enseignants'), queryFn: () => api.getEnseignants(structureId), enabled });
   const devoirs = useQuery({ queryKey: key('devoirs'), queryFn: () => api.getDevoirs(structureId), enabled });

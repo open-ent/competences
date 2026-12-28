@@ -23,6 +23,15 @@ describe('bulletins', () => {
     expect(periodes.map((x) => [x.id_type, x.classes])).toEqual([[3, ['a', 'b']], [4, ['a']]]);
   });
 
+  it('conserve le nom d’une période spécifique (brevet blanc) pour l’afficher', () => {
+    const periodes = bulletinPeriodes(new Map([
+      ['a', [p(3), p(9, { type: 4, libelle: 'Brevet blanc' })]],
+      ['b', [p(9, { type: 4, libelle: 'Brevet blanc' })]],
+    ]));
+    expect(periodes.find((x) => x.id_type === 9)).toMatchObject({ type: 4, libelle: 'Brevet blanc', classes: ['a', 'b'] });
+    expect(periodes.find((x) => x.id_type === 3)?.libelle).toBeUndefined();
+  });
+
   it('avis d’orientation de fin d’année pour la dernière période', () => {
     expect(orientationDefaultKey(5)).toBe('orientation.avis.LastTrimester');
     expect(orientationDefaultKey(2)).toBe('orientation.avis.LastTrimester');
