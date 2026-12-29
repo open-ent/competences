@@ -50,7 +50,8 @@ export function ArchivedBulletinView({ child, bulletins, title, yearSelect }: { 
       {query.isLoading ? (
         <LoadingScreen position={false} />
       ) : url ? (
-        <iframe title={`${t('evaluations.bulletin')} ${labelOf(selected)}`} src={url} className="w-100 border rounded" style={{ height: '80vh' }} />
+        // Adresse de la route, et non `blob:` : la politique de sécurité de l'ENT (frame-src) bloque un cadre `blob:`.
+        <iframe title={`${t('evaluations.bulletin')} ${labelOf(selected)}`} src={api.archivedBulletinUrl(child.id, selected.id)} className="w-100 border rounded" style={{ height: '80vh' }} />
       ) : (
         <Alert type="warning">{t('competences.react.archived.bulletins.unavailable')}</Alert>
       )}

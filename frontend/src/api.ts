@@ -742,9 +742,12 @@ export function relevePdfUrl(child: FamilyChild, periode: { id_type: number; typ
 export const getArchivedBulletins = async (eleveId: string) =>
   (await getJson<ArchivedBulletin[]>(`/competences/family/archive-bulletins?idEleve=${encodeURIComponent(eleveId)}`)) ?? [];
 
+export const archivedBulletinUrl = (eleveId: string, id: string): string =>
+  `/competences/family/archive-bulletins/${encodeURIComponent(id)}?idEleve=${encodeURIComponent(eleveId)}`;
+
 /** PDF d'un bulletin d'une année précédente ; `null` s'il n'est plus consultable (404). */
 export async function getArchivedBulletin(eleveId: string, id: string): Promise<Blob | null> {
-  const res = await fetch(`/competences/family/archive-bulletins/${encodeURIComponent(id)}?idEleve=${encodeURIComponent(eleveId)}`, { credentials: 'include' });
+  const res = await fetch(archivedBulletinUrl(eleveId, id), { credentials: 'include' });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`${res.status} family/archive-bulletins`);
   return new Blob([await res.arrayBuffer()], { type: 'application/pdf' });
