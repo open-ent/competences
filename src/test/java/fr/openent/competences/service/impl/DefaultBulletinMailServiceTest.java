@@ -74,7 +74,7 @@ public class DefaultBulletinMailServiceTest {
     @Test
     public void leBulletinDeChaqueEleveEstJointAuMessage() {
         gateway.archives = new JsonArray().add(archive("E1", "F1")).add(archive("E2", "F2"));
-        gateway.massmailReport = new JsonObject().put("sent", new JsonArray().add(new JsonObject().put("student_id", "E1")));
+        gateway.massmailReport = new JsonObject().put("disabled", false).put("sent", new JsonArray().add(new JsonObject().put("student_id", "E1")));
         JsonObject report = succeeded(service.send(request("E1", "E2")));
         Assert.assertEquals(1, gateway.messages.size());
             JsonObject message = gateway.messages.get(0);
@@ -107,6 +107,9 @@ public class DefaultBulletinMailServiceTest {
         JsonObject report = succeeded(service.send(request("E1")));
         Assert.assertTrue(gateway.messages.isEmpty());
         Assert.assertEquals(new JsonArray().add("E1"), report.getJsonArray("withoutBulletin"));
+        // Le réglage de l'établissement n'a pas été consulté : l'état est inconnu (null), et non « actif ».
+        Assert.assertTrue(report.containsKey("disabled"));
+        Assert.assertNull(report.getBoolean("disabled"));
     }
 
     @Test

@@ -83,7 +83,9 @@ public class DefaultBulletinMailService implements BulletinMailService {
 
     private static JsonObject report(JsonObject result, JsonArray withoutBulletin) {
         return new JsonObject()
-                .put("disabled", result.getBoolean("disabled", false))
+                // Absent (null) quand le publipostage n'a pas été sollicité (aucun bulletin) : le réglage n'a pas été consulté.
+                // Exemple : « Bilan d'une classe sans bulletin généré » ne dit pas que l'envoi est actif.
+                .put("disabled", result.containsKey("disabled") ? result.getBoolean("disabled") : null)
                 .put("sent", result.getJsonArray("sent", new JsonArray()))
                 .put("withoutContact", result.getJsonArray("withoutContact", new JsonArray()))
                 .put("failed", result.getJsonArray("failed", new JsonArray()))

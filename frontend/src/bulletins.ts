@@ -237,8 +237,8 @@ export function renamedModelBody(model: ReportModel, title: string) {
 
 /** Compte rendu d'un envoi de bulletins par e-mail, tel que le rend le serveur pour une classe. */
 export interface BulletinMailReport {
-  /** L'établissement n'a pas activé l'envoi des bulletins par e-mail : rien n'est parti. */
-  disabled: boolean;
+  /** L'établissement n'a pas activé l'envoi des bulletins par e-mail : rien n'est parti. `null` : réglage non consulté (aucun bulletin à envoyer). */
+  disabled: boolean | null;
   /** Élèves dont le bulletin est parti, avec les adresses servies. */
   sent: Array<{ student_id: string; recipients: string[] }>;
   /** Élèves sans responsable ayant une adresse e-mail. */
