@@ -247,6 +247,8 @@ export interface BulletinMailReport {
   withoutBulletin: string[];
   /** Messages que le serveur de courrier a refusés. */
   failed: Array<{ student_id: string; recipient: string }>;
+  /** Responsables sans bulletin commun ni à leur nom (parents à deux adresses). Absent des anciennes versions du serveur. */
+  notAddressed?: Array<{ student_id: string; recipient: string }>;
 }
 
 /** Envoi regroupé de toutes les classes choisies, avec des noms lisibles. */
@@ -259,6 +261,7 @@ export interface BulletinMailSummary {
   withoutContact: string[];
   withoutBulletin: string[];
   failed: Array<{ name: string; recipient: string }>;
+  notAddressed: Array<{ name: string; recipient: string }>;
 }
 
 /** Plus d'un élève par demande serait refusé : le serveur borne une demande à 100 élèves. */
@@ -273,7 +276,7 @@ export function mailChunks<T>(items: T[], size = MAIL_CHUNK_SIZE): T[][] {
 
 /** Rassemble les comptes rendus de toutes les demandes ; `nameOf` donne le nom à afficher d'un élève. */
 export function summarizeMailReports(reports: BulletinMailReport[], nameOf: (studentId: string) => string): BulletinMailSummary {
-  const summary: BulletinMailSummary = { disabled: false, messages: 0, students: 0, withoutContact: [], withoutBulletin: [], failed: [] };
+  const summary: BulletinMailSummary = { disabled: false, messages: 0, students: 0, withoutContact: [], withoutBulletin: [], failed: [], notAddressed: [] };
   for (const r of reports) {
     if (r.disabled) summary.disabled = true;
     for (const s of r.sent) {
@@ -283,6 +286,7 @@ export function summarizeMailReports(reports: BulletinMailReport[], nameOf: (stu
     summary.withoutContact.push(...r.withoutContact.map(nameOf));
     summary.withoutBulletin.push(...r.withoutBulletin.map(nameOf));
     summary.failed.push(...r.failed.map((f) => ({ name: nameOf(f.student_id), recipient: f.recipient })));
+    summary.notAddressed.push(...(r.notAddressed ?? []).map((f) => ({ name: nameOf(f.student_id), recipient: f.recipient })));
   }
   return summary;
 }

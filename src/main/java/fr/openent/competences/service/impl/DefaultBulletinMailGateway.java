@@ -32,7 +32,7 @@ public class DefaultBulletinMailGateway implements DefaultBulletinMailService.Ga
     @Override
     public Future<JsonArray> archives(String structure, String classe, Long period, List<String> studentIds) {
         Promise<JsonArray> promise = Promise.promise();
-        JsonArray values = new JsonArray().add(structure).add(classe).add(period);
+        JsonArray values = new JsonArray().add(structure).add(classe).add(period).add(structure);
         studentIds.forEach(values::add);
         Sql.getInstance().prepared(archivesQuery(studentIds.size()), values, SqlResult.validResultHandler(event -> {
             if (event.isLeft()) promise.fail(event.left().getValue());
@@ -41,11 +41,18 @@ public class DefaultBulletinMailGateway implements DefaultBulletinMailService.Ga
         return promise.future();
     }
 
-    /** Une ligne par élève : la plus récente (un bulletin régénéré remplace le précédent). */
+    /**
+     * Une ligne par élève et par destinataire (bulletin commun, ou un par responsable quand les parents ont deux
+     * adresses) : la plus récente. Seule l'année en cours compte : un redoublant garde dans sa classe les bulletins de
+     * l'an dernier pour la même période.
+     */
     static String archivesQuery(int studentCount) {
-        return "SELECT DISTINCT ON (id_eleve) id_eleve, id_file, file_name FROM " + Competences.COMPETENCES_SCHEMA +
-                ".archive_bulletins WHERE id_etablissement = ? AND id_classe = ? AND id_periode = ? AND id_eleve IN " +
-                Sql.listPrepared(java.util.Collections.nCopies(studentCount, "?")) + " ORDER BY id_eleve, created DESC;";
+        return "SELECT DISTINCT ON (id_eleve, COALESCE(id_parent, 'NULL')) id_eleve, id_file, file_name, " +
+                "NULLIF(id_parent, 'NULL') AS id_parent FROM " + Competences.COMPETENCES_SCHEMA +
+                ".archive_bulletins WHERE id_etablissement = ? AND id_classe = ? AND id_periode = ? AND id_annee = " +
+                "(SELECT to_char(MAX(start_date), 'YYYY') FROM viesco.setting_period WHERE id_structure = ? AND code = 'YEAR') " +
+                "AND id_eleve IN " + Sql.listPrepared(java.util.Collections.nCopies(studentCount, "?")) +
+                " ORDER BY id_eleve, COALESCE(id_parent, 'NULL'), modified DESC;";
     }
 
     @Override

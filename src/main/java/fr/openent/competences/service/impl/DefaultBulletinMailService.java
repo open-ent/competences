@@ -17,7 +17,10 @@ public class DefaultBulletinMailService implements BulletinMailService {
 
     /** Ce que le service demande au monde extérieur : base, stockage de fichiers, autre module. */
     public interface Gateway {
-        /** Dernier bulletin généré de chaque élève pour la période : lignes {@code id_eleve}, {@code id_file}, {@code file_name}. */
+        /**
+         * Derniers bulletins de chaque élève pour la période : {@code id_eleve}, {@code id_file}, {@code file_name}, et
+         * {@code id_parent} (identifiant externe) quand le bulletin est adressé à un seul responsable, null s'il est commun.
+         */
         Future<JsonArray> archives(String structure, String classe, Long period, List<String> studentIds);
 
         /** Contenu du fichier du stockage, en base64. */
@@ -44,20 +47,28 @@ public class DefaultBulletinMailService implements BulletinMailService {
 
         return gateway.archives(request.getString("structure"), request.getString("classe"),
                 request.getLong("period"), studentIds).compose(rows -> {
-            final Map<String, JsonObject> archiveByStudent = new LinkedHashMap<>();
-            for (int i = 0; i < rows.size(); i++) archiveByStudent.put(rows.getJsonObject(i).getString("id_eleve"), rows.getJsonObject(i));
+            final Map<String, List<JsonObject>> archivesByStudent = new LinkedHashMap<>();
+            for (int i = 0; i < rows.size(); i++) {
+                JsonObject row = rows.getJsonObject(i);
+                if (row.getString("id_file") == null) continue;
+                archivesByStudent.computeIfAbsent(row.getString("id_eleve"), k -> new ArrayList<>()).add(row);
+            }
             final JsonArray withoutBulletin = new JsonArray();
             final List<Future<JsonObject>> files = new ArrayList<>();
             for (String studentId : studentIds) {
-                JsonObject archive = archiveByStudent.get(studentId);
-                if (archive == null || archive.getString("id_file") == null) {
+                List<JsonObject> archives = archivesByStudent.get(studentId);
+                if (archives == null) {
                     withoutBulletin.add(studentId);
                     continue;
                 }
-                files.add(gateway.readBase64(archive.getString("id_file")).map(content -> new JsonObject()
-                        .put("student_id", studentId)
-                        .put("file_name", archive.getString("file_name", "bulletin.pdf"))
-                        .put("content", content)));
+                for (JsonObject archive : archives) {
+                    files.add(gateway.readBase64(archive.getString("id_file")).map(content -> new JsonObject()
+                            .put("student_id", studentId)
+                            // Le publipostage n'envoie ce bulletin qu'à ce responsable ; null = à tous.
+                            .put("relative_external_id", archive.getString("id_parent"))
+                            .put("file_name", archive.getString("file_name", "bulletin.pdf"))
+                            .put("content", content)));
+                }
             }
             return Future.all(files).compose(all -> {
                 final JsonArray bulletins = new JsonArray();
@@ -89,6 +100,7 @@ public class DefaultBulletinMailService implements BulletinMailService {
                 .put("sent", result.getJsonArray("sent", new JsonArray()))
                 .put("withoutContact", result.getJsonArray("withoutContact", new JsonArray()))
                 .put("failed", result.getJsonArray("failed", new JsonArray()))
+                .put("notAddressed", result.getJsonArray("notAddressed", new JsonArray()))
                 .put("withoutBulletin", withoutBulletin);
     }
 }

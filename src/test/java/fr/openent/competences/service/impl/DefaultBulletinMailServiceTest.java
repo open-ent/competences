@@ -134,10 +134,28 @@ public class DefaultBulletinMailServiceTest {
     }
 
     @Test
-    public void requeteDesArchivesPrendLaPlusRecentePourChaqueEleve() {
+    public void unBulletinParResponsableQuandLesParentsOntDeuxAdresses() {
+        gateway.archives = new JsonArray().add(archive("E1", "F1").put("id_parent", "X1")).add(archive("E1", "F2").put("id_parent", "X2"))
+                .add(archive("E2", "F3"));
+        gateway.massmailReport = new JsonObject().put("notAddressed", new JsonArray().add(new JsonObject().put("student_id", "E1")));
+        JsonObject report = succeeded(service.send(request("E1", "E2")));
+        JsonArray bulletins = gateway.messages.get(0).getJsonArray("bulletins");
+        Assert.assertEquals(3, bulletins.size());
+        Assert.assertEquals("X1", bulletins.getJsonObject(0).getString("relative_external_id"));
+        Assert.assertEquals("B64-F2", bulletins.getJsonObject(1).getString("content"));
+        Assert.assertEquals("X2", bulletins.getJsonObject(1).getString("relative_external_id"));
+        Assert.assertNull(bulletins.getJsonObject(2).getString("relative_external_id"));
+        Assert.assertTrue(report.getJsonArray("withoutBulletin").isEmpty());
+        Assert.assertEquals(1, report.getJsonArray("notAddressed").size());
+    }
+
+    @Test
+    public void requeteDesArchivesPrendLaPlusRecenteParDestinataireDeLAnneeEnCours() {
         String query = DefaultBulletinMailGateway.archivesQuery(3);
-        Assert.assertTrue(query.contains("DISTINCT ON (id_eleve)"));
-        Assert.assertTrue(query.contains("ORDER BY id_eleve, created DESC"));
+        Assert.assertTrue(query.contains("DISTINCT ON (id_eleve, COALESCE(id_parent, 'NULL'))"));
+        Assert.assertTrue(query.contains("modified DESC"));
+        Assert.assertTrue(query.contains("id_annee ="));
         Assert.assertTrue(query.contains("IN (?,?,?)"));
+        Assert.assertEquals(4 + 3, query.chars().filter(c -> c == '?').count());
     }
 }

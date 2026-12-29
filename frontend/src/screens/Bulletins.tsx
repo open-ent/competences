@@ -540,6 +540,11 @@ export function Bulletins() {
               {mailResult.withoutBulletin.length > 0 && (
                 <Alert type="warning">{t('competences.react.bulletins.mail.without.bulletin', { names: mailResult.withoutBulletin.join(', ') })}</Alert>
               )}
+              {mailResult.notAddressed.length > 0 && (
+                <Alert type="warning">
+                  {t('competences.react.bulletins.mail.not.addressed', { list: mailResult.notAddressed.map((f) => `${f.name} (${f.recipient})`).join(', ') })}
+                </Alert>
+              )}
               {mailResult.failed.length > 0 && (
                 <Alert type="danger">
                   {t('competences.react.bulletins.mail.failed', { list: mailResult.failed.map((f) => `${f.name} (${f.recipient})`).join(', ') })}

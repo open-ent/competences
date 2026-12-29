@@ -1026,7 +1026,7 @@
   "competences.react.suivi.acquisitions.atteint": "Level reached",
   "competences.react.suivi.acquisitions.final": "Final level",
   "competences.react.bulletins.mail.title": "Email report cards to guardians",
-  "competences.react.bulletins.mail.hint": "Sending uses the latest generated report card of each selected student for the period: generate the report cards first. Each guardian with an email address receives a message with the report card attached. Example: for Léa Martin, whose mother and father both have an address, two messages are sent; if only the mother has one, a single message is sent, and if neither has one, Léa is flagged in the summary. Sending must have been enabled for the school.",
+  "competences.react.bulletins.mail.hint": "Sending uses the latest generated report card of each selected student for the period: generate the report cards first. Each guardian with an email address receives a message with the report card attached. Example: for Léa Martin, whose mother and father both have an address, two messages are sent; if they have two postal addresses, each receives the report card in their own name; if only the mother has one, a single message is sent, and if neither has one, Léa is flagged in the summary. Sending must have been enabled for the school.",
   "competences.react.bulletins.mail.button": "Email to guardians",
   "competences.react.bulletins.mail.confirm.title": "Email the report cards",
   "competences.react.bulletins.mail.confirm.text": "The report card of [[total]] student(s) will be sent to their guardians. A sent message cannot be recalled.",
@@ -1036,6 +1036,7 @@
   "competences.react.bulletins.mail.without.contact": "No guardian has an email address for: [[names]].",
   "competences.react.bulletins.mail.without.bulletin": "Report card not generated for this period: [[names]]. Generate it first, then send again.",
   "competences.react.bulletins.mail.failed": "The mail server refused: [[list]].",
+  "competences.react.bulletins.mail.not.addressed": "No message for: [[list]]. There is no shared report card nor one in this parent's name; the report card addressed to the other parent is not sent to them.",
   "competences.react.bulletins.mail.error": "Emailing could not be completed. Messages already sent are counted above.",
   "send.bulletins.mail": "Email report cards to guardians"
 }

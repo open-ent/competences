@@ -155,11 +155,12 @@ describe('envoi des bulletins par e-mail', () => {
     const summary = summarizeMailReports(
       [
         { disabled: false, sent: [], withoutContact: ['e1'], withoutBulletin: [], failed: [] },
-        { disabled: false, sent: [], withoutContact: [], withoutBulletin: ['e2'], failed: [{ student_id: 'e3', recipient: 'z@x.invalid' }] },
+        { disabled: false, sent: [], withoutContact: [], withoutBulletin: ['e2'], failed: [{ student_id: 'e3', recipient: 'z@x.invalid' }], notAddressed: [{ student_id: 'e1', recipient: 'p@x.invalid' }] },
       ],
       nameOf,
     );
     expect(summary.withoutContact).toEqual(['Léa Martin']);
+    expect(summary.notAddressed).toEqual([{ name: 'Léa Martin', recipient: 'p@x.invalid' }]);
     expect(summary.withoutBulletin).toEqual(['Tom Durand']);
     expect(summary.failed).toEqual([{ name: 'Inès Roy', recipient: 'z@x.invalid' }]);
   });
