@@ -25,15 +25,23 @@ public class DefaultFamilyArchivedBulletinServiceTest {
     @Test
     public void sansIdentifiantExterneSeulsLesBulletinsCommunsSontDemandes() {
         Assert.assertEquals(new JsonArray().add("e1").add("NULL").add("NULL").add("NULL"),
-                DefaultFamilyArchivedBulletinService.values("e1", null));
+                DefaultFamilyArchivedBulletinService.values("e1", null, false));
         Assert.assertEquals(new JsonArray().add("e1").add("NULL").add("ext1").add("ext1"),
-                DefaultFamilyArchivedBulletinService.values("e1", "ext1"));
+                DefaultFamilyArchivedBulletinService.values("e1", "ext1", false));
     }
 
     @Test
     public void laRequeteAAutantDeParametresQueDeValeurs() {
-        long marks = DefaultFamilyArchivedBulletinService.query().chars().filter(c -> c == '?').count();
-        Assert.assertEquals(DefaultFamilyArchivedBulletinService.values("e1", "ext1").size(), marks);
+        for (boolean isStudent : new boolean[]{false, true}) {
+            long marks = DefaultFamilyArchivedBulletinService.query(isStudent).chars().filter(c -> c == '?').count();
+            Assert.assertEquals(DefaultFamilyArchivedBulletinService.values("e1", "ext1", isStudent).size(), marks);
+        }
+    }
+
+    @Test
+    public void lEleveLitAussiLesBulletinsAdressesAUnParent() {
+        Assert.assertFalse(DefaultFamilyArchivedBulletinService.query(true).contains("archive.id_parent IN"));
+        Assert.assertTrue(DefaultFamilyArchivedBulletinService.query(false).contains("archive.id_parent IN"));
     }
 
     @Test

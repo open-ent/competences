@@ -56,7 +56,7 @@ public class ArchiveBulletinController extends ControllerHelper {
     @ResourceFilter(AccessOwnArchivedBulletins.class)
     public void getFamilyArchivedBulletins(final HttpServerRequest request) {
         UserUtils.getAuthenticatedUserInfos(eb, request).onSuccess(user ->
-                familyArchiveService.list(request.params().get(ID_ELEVE_KEY), user.getExternalId())
+                familyArchiveService.list(request.params().get(ID_ELEVE_KEY), user.getExternalId(), "Student".equals(user.getType()))
                         .onSuccess(bulletins -> Renders.renderJson(request, bulletins))
                         .onFailure(err -> {
                             log.error("[getFamilyArchivedBulletins] " + err.getMessage());
@@ -70,7 +70,7 @@ public class ArchiveBulletinController extends ControllerHelper {
     @ResourceFilter(AccessOwnArchivedBulletins.class)
     public void getFamilyArchivedBulletin(final HttpServerRequest request) {
         UserUtils.getAuthenticatedUserInfos(eb, request).onSuccess(user ->
-                familyArchiveService.get(request.params().get(ID_ELEVE_KEY), user.getExternalId(), request.params().get("idFile"))
+                familyArchiveService.get(request.params().get(ID_ELEVE_KEY), user.getExternalId(), "Student".equals(user.getType()), request.params().get("idFile"))
                         .onSuccess(bulletin -> {
                             if (bulletin == null) {
                                 notFound(request);

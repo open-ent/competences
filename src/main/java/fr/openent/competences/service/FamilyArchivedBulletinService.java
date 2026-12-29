@@ -13,14 +13,15 @@ public interface FamilyArchivedBulletinService {
      *
      * @param idEleve        élève (déjà contrôlé par le filtre d'accès)
      * @param idExternalUser identifiant externe de l'utilisateur connecté, lu dans sa session et jamais dans la requête
+     * @param isStudent      vrai pour l'élève lui-même : il lit aussi les bulletins adressés à un seul de ses parents
      * @return [{id, id_annee, id_etablissement, id_periode, type, ordre, class_name}], de l'année la plus récente à la plus ancienne
      */
-    Future<JsonArray> list(String idEleve, String idExternalUser);
+    Future<JsonArray> list(String idEleve, String idExternalUser, boolean isStudent);
 
     /**
      * Un bulletin de cette même liste, avec le nom de fichier à proposer.
      *
      * @return {id, file_name}, ou null si le bulletin n'existe pas ou n'est pas visible de l'utilisateur
      */
-    Future<JsonObject> get(String idEleve, String idExternalUser, String idFile);
+    Future<JsonObject> get(String idEleve, String idExternalUser, boolean isStudent, String idFile);
 }

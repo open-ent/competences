@@ -18,8 +18,8 @@ public class DefaultFamilyArchivedBulletinService implements FamilyArchivedBulle
     static final String NO_PARENT = "NULL";
 
     @Override
-    public Future<JsonArray> list(String idEleve, String idExternalUser) {
-        return visibleRows(idEleve, idExternalUser).map(rows -> {
+    public Future<JsonArray> list(String idEleve, String idExternalUser, boolean isStudent) {
+        return visibleRows(idEleve, idExternalUser, isStudent).map(rows -> {
             JsonArray bulletins = new JsonArray();
             for (int i = 0; i < rows.size(); i++) bulletins.add(toBulletin(rows.getJsonObject(i)));
             return bulletins;
@@ -27,8 +27,8 @@ public class DefaultFamilyArchivedBulletinService implements FamilyArchivedBulle
     }
 
     @Override
-    public Future<JsonObject> get(String idEleve, String idExternalUser, String idFile) {
-        return visibleRows(idEleve, idExternalUser).map(rows -> {
+    public Future<JsonObject> get(String idEleve, String idExternalUser, boolean isStudent, String idFile) {
+        return visibleRows(idEleve, idExternalUser, isStudent).map(rows -> {
             for (int i = 0; i < rows.size(); i++) {
                 JsonObject row = rows.getJsonObject(i);
                 if (row.getString("id_file").equals(idFile)) {
@@ -39,9 +39,9 @@ public class DefaultFamilyArchivedBulletinService implements FamilyArchivedBulle
         });
     }
 
-    private Future<JsonArray> visibleRows(String idEleve, String idExternalUser) {
+    private Future<JsonArray> visibleRows(String idEleve, String idExternalUser, boolean isStudent) {
         Promise<JsonArray> promise = Promise.promise();
-        Sql.getInstance().prepared(query(), values(idEleve, idExternalUser), Competences.DELIVERY_OPTIONS,
+        Sql.getInstance().prepared(query(isStudent), values(idEleve, isStudent ? null : idExternalUser, isStudent), Competences.DELIVERY_OPTIONS,
                 SqlResult.validResultHandler(event -> {
                     if (event.isLeft()) promise.fail(event.left().getValue());
                     else promise.complete(onePerPeriod(event.right().getValue()));
@@ -52,8 +52,10 @@ public class DefaultFamilyArchivedBulletinService implements FamilyArchivedBulle
     /**
      * L'année en cours est exclue (elle dépend de la publication, cf. /see/bulletins) : l'année archivée doit précéder
      * celle paramétrée dans l'établissement. Exemple : année 2026-2027 en cours -> « 2025 » oui, « 2026 » non.
+     * Un responsable ne lit que le bulletin commun ou le sien ; l'élève lit aussi, à défaut de bulletin commun, celui
+     * adressé à l'un de ses parents (parents à deux adresses).
      */
-    static String query() {
+    static String query(boolean isStudent) {
         String schema = Competences.COMPETENCES_SCHEMA;
         return "SELECT archive.id_file, archive.file_name, archive.id_annee, archive.id_etablissement, archive.id_classe, " +
                 "archive.external_id_classe, archive.id_periode, periode.type, periode.ordre " +
@@ -63,14 +65,16 @@ public class DefaultFamilyArchivedBulletinService implements FamilyArchivedBulle
                 "INNER JOIN viesco.setting_period annee ON annee.id_structure = archive.id_etablissement AND annee.code = 'YEAR' " +
                 "LEFT JOIN viesco.rel_type_periode periode ON periode.id = archive.id_periode " +
                 "WHERE archive.id_eleve = ? AND archive.id_annee < to_char(annee.start_date, 'YYYY') " +
-                "AND (archive.id_parent IS NULL OR archive.id_parent IN (?, ?)) " +
+                (isStudent ? "" : "AND (archive.id_parent IS NULL OR archive.id_parent IN (?, ?)) ") +
                 "ORDER BY archive.id_annee DESC, periode.type, periode.ordre, " +
                 "(archive.id_parent IS NOT DISTINCT FROM ?) DESC, archive.modified DESC";
     }
 
-    static JsonArray values(String idEleve, String idExternalUser) {
+    static JsonArray values(String idEleve, String idExternalUser, boolean isStudent) {
         String parent = idExternalUser == null ? NO_PARENT : idExternalUser;
-        return new JsonArray().add(idEleve).add(NO_PARENT).add(parent).add(parent);
+        JsonArray values = new JsonArray().add(idEleve);
+        if (!isStudent) values.add(NO_PARENT).add(parent);
+        return values.add(parent);
     }
 
     /**
