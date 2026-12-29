@@ -737,18 +737,20 @@ export function relevePdfUrl(child: FamilyChild, periode: { id_type: number; typ
   return url;
 }
 
-/** Bulletin déjà généré pour l'élève sur la période ; `null` s'il n'y en a pas (204) ou s'il est refusé. */
-export async function seeBulletin(body: {
-  idEleve: string;
-  idPeriode: number;
-  idStructure: string;
-  idClasse: string;
-  idParent: string | null;
-}): Promise<Blob | null> {
-  const res = await fetch('/competences/see/bulletins', { credentials: 'include', method: 'POST', headers: xsrfHeaders(), body: JSON.stringify(body) });
-  if (res.status === 204 || [400, 401, 403, 500].includes(res.status)) return null;
-  if (!res.ok) throw new Error(`${res.status} see/bulletins`);
-  return new Blob([await res.arrayBuffer()], { type: 'application/pdf' });
+/**
+ * Adresse du bulletin de l'année en cours, pour le cadre de la page et pour le lien de téléchargement. Un cadre doit recevoir cette
+ * adresse et non une adresse « blob: », que la politique de sécurité de l'ENT refuse.
+ */
+export const bulletinUrl = (p: { idEleve: string; idPeriode: number; idStructure: string; idClasse: string }): string =>
+  `/competences/family/bulletin?${new URLSearchParams({ idEleve: p.idEleve, idPeriode: String(p.idPeriode), idStructure: p.idStructure, idClasse: p.idClasse, inline: 'true' })}`;
+
+/** Y a-t-il un bulletin consultable à cette adresse ? Non s'il n'est pas généré (204) ou s'il est refusé. */
+export async function hasBulletin(url: string): Promise<boolean> {
+  const res = await fetch(url, { credentials: 'include' });
+  await res.body?.cancel();
+  if (res.status === 204 || [400, 401, 403, 500].includes(res.status)) return false;
+  if (!res.ok) throw new Error(`${res.status} family/bulletin`);
+  return true;
 }
 
 // ── Conseil de classe : synthèse, avis, projets de l'élève, vie scolaire ──────
@@ -1100,6 +1102,13 @@ export async function importNotesCsv(devoir: Pick<Devoir, 'id' | 'id_groupe' | '
 /** Données du récapitulatif des niveaux par domaine, pour le CSV. */
 export const getRecapEvalData = (structureId: string, classeId: string, idPeriode: number | null) =>
   getJson<RecapEvalData>(`/competences/recapEval/print/${classeId}/export?text=false&usePerso=false&idStructure=${structureId}${idPeriode !== null ? `&idPeriode=${idPeriode}` : ''}&json=true`);
+
+/** L'export « positionnements » a-t-il un contenu ? Lu en données (`json=true`) : le PDF n'est fabriqué qu'une fois, par le cadre. */
+export async function hasRecapEval(url: string): Promise<boolean> {
+  const res = await fetch(`${url}&json=true`, { credentials: 'include' });
+  await res.body?.cancel();
+  return res.ok;
+}
 
 /** Données du tableau des moyennes de la classe sur une période (`ReleveNoteTotale.export`). */
 export const getTableauMoyennes = (structureId: string, classe: Pick<Classe, 'id' | 'type_groupe'>, matiereIds: string[], idPeriode: number | null) =>

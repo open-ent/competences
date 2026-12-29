@@ -153,7 +153,7 @@ public class BulletinUtils {
                     return;
                 }
                 request.response().putHeader("Content-Type", "application/pdf");
-                request.response().putHeader("Content-Disposition","attachment; filename=bulletin.pdf");
+                request.response().putHeader("Content-Disposition", PdfDisposition.of(request, "bulletin.pdf"));
                 request.response().end(file);
             }
         });

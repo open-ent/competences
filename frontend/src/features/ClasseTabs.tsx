@@ -1,6 +1,5 @@
 import { Alert, LoadingScreen } from '@open-ent/react';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import * as api from '../api';
@@ -12,43 +11,26 @@ type Props = { classe: Classe; periode: PeriodeClasse | null };
 
 /**
  * Onglet « Positionnements » (`positioning.html`) : le récapitulatif des niveaux par domaine de la classe, en PDF dans la
- * page. Le PDF est demandé avec la session de l'usager puis affiché depuis une URL locale : l'export est le même que celui
- * du bouton de téléchargement.
+ * page. Le cadre reçoit l'adresse de l'export (la politique de sécurité de l'ENT refuse les adresses « blob: ») ; les données de
+ * l'export sont lues d'abord pour afficher un message, et non un cadre vide, quand la classe n'a rien à montrer.
  */
 export function PositionnementTab({ classe, periode }: Props) {
   const { t } = useTranslation(['competences', 'viescolaire', 'common']);
   const { structureId } = useStructure();
   const viewer = useViewer()!;
-  const [src, setSrc] = useState<string | null>(null);
-  const [state, setState] = useState<'loading' | 'ready' | 'empty'>('loading');
+  const idPeriode = periode?.id_type ?? null;
+  const query = useQuery({
+    queryKey: ['competences', structureId, 'positionnement', classe.id, idPeriode ?? 'annee', viewer.userId],
+    queryFn: async () => {
+      const url = api.suiviExportUrl.recapEval({ structureId, classeId: classe.id, text: false, usePerso: await api.getUsePerso(viewer.userId), idPeriode });
+      return (await api.hasRecapEval(url)) ? `${url}&inline=true` : null;
+    },
+    retry: false,
+  });
 
-  useEffect(() => {
-    let url: string | null = null;
-    let cancelled = false;
-    (async () => {
-      try {
-        const usePerso = await api.getUsePerso(viewer.userId);
-        const res = await fetch(api.suiviExportUrl.recapEval({ structureId, classeId: classe.id, text: false, usePerso, idPeriode: periode?.id_type ?? null }), { credentials: 'include' });
-        const type = res.headers.get('content-type') ?? '';
-        if (!res.ok || type.includes('text/html') || type.includes('json')) throw new Error('empty');
-        url = URL.createObjectURL(await res.blob());
-        if (!cancelled) {
-          setSrc(url);
-          setState('ready');
-        }
-      } catch {
-        if (!cancelled) setState('empty');
-      }
-    })();
-    return () => {
-      cancelled = true;
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [structureId, classe.id, periode?.id_type, viewer.userId]);
-
-  if (state === 'loading') return <LoadingScreen position={false} />;
-  if (state === 'empty' || !src) return <Alert type="info">{t('competance.class.info.empty')}</Alert>;
-  return <iframe title={t('evaluation.class.evaluation.header.positioning')} src={src} width="100%" height={875} className="border-0" data-positionnement-pdf />;
+  if (query.isLoading) return <LoadingScreen position={false} />;
+  if (!query.data) return <Alert type="info">{t('competance.class.info.empty')}</Alert>;
+  return <iframe title={t('evaluation.class.evaluation.header.positioning')} src={query.data} width="100%" height={875} className="border-0" data-positionnement-pdf />;
 }
 
 /**

@@ -1,6 +1,6 @@
-import { Alert, LoadingScreen, useEdificeClient } from '@open-ent/react';
+import { Alert, LoadingScreen } from '@open-ent/react';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import * as api from '../api';
@@ -20,27 +20,19 @@ export function FamilyBulletin() {
 /** `teacher` : l'enseignant voit le bulletin généré même avant sa publication aux familles. */
 export function BulletinView({ child, data, teacher }: { child: FamilyChild; data: ReturnType<typeof useChildData>; teacher?: boolean }) {
   const { t } = useTranslation(['competences', 'viescolaire', 'common']);
-  const { user } = useEdificeClient();
   const isParent = useFamilyOptional()?.isParent ?? false;
   const periodeLabel = usePeriodeLabel();
   const periodeId = useId();
   const [periode, setPeriode] = useState<number | null>(() => currentPeriode(data.periodes, todayLocal()) ?? data.periodes[0]?.id_type ?? null);
   const selected = data.periodes.find((p) => p.id_type === periode);
 
+  const bulletinUrl = api.bulletinUrl({ idEleve: child.id, idPeriode: periode!, idStructure: child.idStructure, idClasse: child.idClasse });
   const bulletinQuery = useQuery({
     queryKey: ['competences', 'famille', child.id, 'bulletin', periode],
-    queryFn: () =>
-      api.seeBulletin({
-        idEleve: child.id,
-        idPeriode: periode!,
-        idStructure: child.idStructure,
-        idClasse: child.idClasse,
-        idParent: isParent ? ((user as { externalId?: string } | undefined)?.externalId ?? null) : null,
-      }),
+    queryFn: () => api.hasBulletin(bulletinUrl),
     enabled: !!selected && (teacher || !!selected.publication_bulletin),
   });
-  const url = useMemo(() => (bulletinQuery.data ? URL.createObjectURL(bulletinQuery.data) : null), [bulletinQuery.data]);
-  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
+  const available = bulletinQuery.data === true;
 
   return (
     <div className="d-flex flex-column gap-16">
@@ -61,16 +53,16 @@ export function BulletinView({ child, data, teacher }: { child: FamilyChild; dat
             ))}
           </select>
         </div>
-        {url && (
-          <a className="btn btn-outline-primary" href={url} download={`bulletin-${child.lastName}-${child.firstName}.pdf`}>
+        {available && (
+          <a className="btn btn-outline-primary" href={bulletinUrl} download={`bulletin-${child.lastName}-${child.firstName}.pdf`}>
             {t('evaluations.bulletin.open.pdf')}
           </a>
         )}
       </div>
       {bulletinQuery.isLoading && bulletinQuery.fetchStatus !== 'idle' ? (
         <LoadingScreen position={false} />
-      ) : url ? (
-        <iframe title={t('evaluations.bulletin')} src={url} className="w-100 border rounded" style={{ height: '80vh' }} />
+      ) : available ? (
+        <iframe title={t('evaluations.bulletin')} src={bulletinUrl} className="w-100 border rounded" style={{ height: '80vh' }} />
       ) : (
         <Alert type="info">{t('evaluations.no.summary.bulletin')}</Alert>
       )}

@@ -33,6 +33,7 @@ import fr.openent.competences.service.*;
 import fr.openent.competences.service.impl.*;
 import fr.openent.competences.utils.BulletinUtils;
 import fr.openent.competences.utils.UtilsConvert;
+import fr.wseduc.rs.ApiDoc;
 import fr.wseduc.rs.Get;
 import fr.wseduc.rs.Post;
 import fr.wseduc.security.ActionType;
@@ -1061,56 +1062,74 @@ public class ExportPDFController extends ControllerHelper {
     @SecuredAction(value = "", type = ActionType.RESOURCE)
     @ResourceFilter(AccessChildrenParentFilter.class)
     public void seeBulletins(final HttpServerRequest request) {
-        RequestUtils.bodyToJson(request, params -> {
-            Long idPeriode = params.getLong(ID_PERIODE_KEY);
-            String idEleve = params.getString(ID_ELEVE_KEY);
-            String idClasse = params.getString(ID_CLASSE_KEY);
-            String idEtablissement = params.getString(ID_STRUCTURE_KEY);
-            String idParent = params.getString(ID_PARENT_KEY);
+        RequestUtils.bodyToJson(request, params -> sendBulletin(request, params.getString(ID_ELEVE_KEY), params.getLong(ID_PERIODE_KEY),
+                params.getString(ID_CLASSE_KEY), params.getString(ID_STRUCTURE_KEY), params.getString(ID_PARENT_KEY)));
+    }
 
-            UserUtils.getUserInfos(eb, request, user -> {
-                if (user != null && user.getType().equals("Student") || user.getType().equals("Relative")) {
-                    utilsService.getPeriodesClasses(idEtablissement, new JsonArray().add(idClasse), idPeriode, eventvisibility -> {
-                        if (eventvisibility.isRight()) {
-                            Boolean visibility = eventvisibility.right().getValue().getJsonObject(0).getBoolean("publication_bulletin");
-                            if (visibility) {
-                                utilsService.getYearsAndPeriodes(idEtablissement, true, event -> {
-                                    if (event.isRight()) {
-                                        String idYear = event.right().getValue().getString("start_date").substring(0, 4);
-                                        // Le responsable vient de la session : l'« idParent » envoyé par le navigateur est ignoré.
-                                        boolean isRelative = "Relative".equals(user.getType());
-                                        BulletinUtils.getBulletin(idEleve, idClasse, idPeriode, idEtablissement,
-                                                isRelative ? user.getExternalId() : null, isRelative,
-                                                idYear, storage, request);
-                                    } else {
-                                        log.info("[seeBulletins] : Can't get year " + event.left().getValue());
-                                        leftToResponse(request, event.left());
-                                    }
-                                });
-                            } else {
-                                log.info("[ExportPDFController] :  No rights for visibility ");
-                                forbidden(request, "No rights for visibility");
-                            }
-                        } else {
-                            log.error("[ExportPDFController] :  No Periode classe " + idClasse + " " + eventvisibility.left().getValue());
-                            badRequest(request);
-                        }
-                    });
-                } else if (user != null && user.getType().equals("Teacher") || user.getType().equals("Personnel")) {
-                    utilsService.getYearsAndPeriodes(idEtablissement, true, event -> {
-                        if (event.isRight()) {
-                            String idYear = event.right().getValue().getString("start_date").substring(0, 4);
-                            BulletinUtils.getBulletin(idEleve, idClasse, idPeriode, idEtablissement, idParent, false,
-                                    idYear, storage, request);
-                        } else {
-                            log.info("[ExportPDFController] :  No bulletin in Storage " + event.left().getValue());
-                            leftToResponse(request, event.left());
-                        }
-                    });
-                } else {
-                    unauthorized(request);
-                }
-            });
+    /**
+     * Même bulletin que « /see/bulletins », lisible par une simple adresse : un cadre de la page peut l'afficher (« inline=true »), alors
+     * que la politique de sécurité de l'ENT refuse les adresses « blob: ».
+     */
+    @Get("/family/bulletin")
+    @ApiDoc("PDF du bulletin de l'année en cours (idEleve, idPeriode, idClasse, idStructure ; inline=true pour l'afficher dans la page)")
+    @SecuredAction(value = "", type = ActionType.RESOURCE)
+    @ResourceFilter(AccessChildrenParentFilter.class)
+    public void getCurrentBulletin(final HttpServerRequest request) {
+        String idClasse = request.params().get(ID_CLASSE_KEY);
+        String idEtablissement = request.params().get(ID_STRUCTURE_KEY);
+        Long idPeriode;
+        try {
+            idPeriode = Long.valueOf(String.valueOf(request.params().get(ID_PERIODE_KEY)));
+        } catch (NumberFormatException e) {
+            badRequest(request, "idPeriode invalide");
+            return;
+        }
+        if (idClasse == null || idClasse.isEmpty() || idEtablissement == null || idEtablissement.isEmpty()) {
+            badRequest(request, "idClasse ou idStructure absent");
+            return;
+        }
+        sendBulletin(request, request.params().get(ID_ELEVE_KEY), idPeriode, idClasse, idEtablissement, null);
+    }
+
+    /** Élève et responsable : seulement si les bulletins de la période sont publiés. Enseignant et personnel : dès qu'il est généré. */
+    private void sendBulletin(final HttpServerRequest request, String idEleve, Long idPeriode, String idClasse, String idEtablissement,
+                              String idParent) {
+        UserUtils.getUserInfos(eb, request, user -> {
+            String type = user == null ? null : user.getType();
+            boolean isRelative = "Relative".equals(type);
+            if (isRelative || "Student".equals(type)) {
+                utilsService.getPeriodesClasses(idEtablissement, new JsonArray().add(idClasse), idPeriode, periods -> {
+                    // Classe sans cette période : liste vide, à refuser ici sinon la requête resterait sans réponse.
+                    if (periods.isLeft() || periods.right().getValue().isEmpty()) {
+                        log.error("[ExportPDFController@sendBulletin] aucune période " + idPeriode + " pour la classe " + idClasse);
+                        badRequest(request);
+                        return;
+                    }
+                    if (!Boolean.TRUE.equals(periods.right().getValue().getJsonObject(0).getBoolean("publication_bulletin"))) {
+                        forbidden(request, "No rights for visibility");
+                        return;
+                    }
+                    // Le responsable vient de la session : l'« idParent » envoyé par le navigateur est ignoré.
+                    readBulletin(request, idEleve, idPeriode, idClasse, idEtablissement, isRelative ? user.getExternalId() : null, isRelative);
+                });
+            } else if ("Teacher".equals(type) || "Personnel".equals(type)) {
+                readBulletin(request, idEleve, idPeriode, idClasse, idEtablissement, idParent, false);
+            } else {
+                unauthorized(request);
+            }
+        });
+    }
+
+    private void readBulletin(final HttpServerRequest request, String idEleve, Long idPeriode, String idClasse, String idEtablissement,
+                              String idParent, boolean familyOnly) {
+        utilsService.getYearsAndPeriodes(idEtablissement, true, event -> {
+            if (event.isLeft()) {
+                log.error("[ExportPDFController@readBulletin] année scolaire introuvable : " + event.left().getValue());
+                leftToResponse(request, event.left());
+                return;
+            }
+            String idYear = event.right().getValue().getString("start_date").substring(0, 4);
+            BulletinUtils.getBulletin(idEleve, idClasse, idPeriode, idEtablissement, idParent, familyOnly, idYear, storage, request);
         });
     }
 

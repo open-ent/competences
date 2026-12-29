@@ -17,6 +17,7 @@
 
 package fr.openent.competences.service.impl;
 
+import fr.openent.competences.utils.PdfDisposition;
 import fr.openent.competences.Competences;
 import fr.openent.competences.Utils;
 import fr.openent.competences.bean.NoteDevoir;
@@ -1496,8 +1497,7 @@ public class DefaultExportService implements ExportService {
                             request.response()
                               .putHeader("Content-Type", "application/pdf");
                             request.response().putHeader("Content-Disposition",
-                              "attachment; filename=" + prefixPdfName + "_"
-                                + dateDebut + ".pdf");
+                              PdfDisposition.of(request, prefixPdfName + "_" + dateDebut + ".pdf"));
                             request.response().end(Buffer.buffer(pdf));
                             JsonArray removesFiles = templateProps.getJsonArray("idImagesFiles");
                             if (removesFiles != null) {
