@@ -134,7 +134,7 @@ public class ParamsBulletins {
                 .put(SHOW_PROJECTS, otherParams.getBoolean(SHOW_PROJECTS))
                 .put(SHOW_FAMILY, otherParams.getBoolean(SHOW_FAMILY))
                 .put(GET_PROGRAM_ELEMENT, otherParams.getBoolean(GET_PROGRAM_ELEMENT))
-                .put(SHOW_BILAN_PER_DOMAINE, otherParams.getBoolean(SHOW_BILAN_PER_DOMAINE))
+                .put(SHOW_BILAN_PER_DOMAINE, otherParams.getBoolean(SHOW_BILAN_PER_DOMAINE, false))
                 .put(IMG_STRUCTURE, otherParams.getString(IMG_STRUCTURE))
                 .put(HAS_IMG_STRUCTURE, otherParams.getBoolean(HAS_IMG_STRUCTURE))
                 .put(IMG_SIGNATURE, otherParams.getString(IMG_SIGNATURE))

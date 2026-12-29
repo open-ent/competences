@@ -62,7 +62,8 @@ public class DefaultBulletinMailService implements BulletinMailService {
             return Future.all(files).compose(all -> {
                 final JsonArray bulletins = new JsonArray();
                 for (Future<JsonObject> file : files) bulletins.add(file.result());
-                if (bulletins.isEmpty()) return Future.succeededFuture(report(new JsonObject(), withoutBulletin));
+                // Même sans bulletin on interroge le publipostage : lui seul connaît le réglage de l'établissement,
+                // et « disabled: false » doit vouloir dire « envoi activé », pas « réglage non consulté ».
                 return gateway.massmail(message(request, bulletins)).map(result -> report(result, withoutBulletin));
             });
         });
@@ -83,8 +84,7 @@ public class DefaultBulletinMailService implements BulletinMailService {
 
     private static JsonObject report(JsonObject result, JsonArray withoutBulletin) {
         return new JsonObject()
-                // Absent (null) quand le publipostage n'a pas été sollicité (aucun bulletin) : le réglage n'a pas été consulté.
-                // Exemple : « Bilan d'une classe sans bulletin généré » ne dit pas que l'envoi est actif.
+                // Le publipostage est toujours interrogé ; null seulement si sa réponse ne dit pas l'état du réglage.
                 .put("disabled", result.containsKey("disabled") ? result.getBoolean("disabled") : null)
                 .put("sent", result.getJsonArray("sent", new JsonArray()))
                 .put("withoutContact", result.getJsonArray("withoutContact", new JsonArray()))

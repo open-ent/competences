@@ -103,13 +103,13 @@ public class DefaultBulletinMailServiceTest {
     }
 
     @Test
-    public void sansAucunBulletinLePublipostageNEstPasSollicite() {
+    public void sansAucunBulletinLePublipostageEstQuandMemeInterrogePourLeReglage() {
+        gateway.massmailReport = new JsonObject().put("disabled", true);
         JsonObject report = succeeded(service.send(request("E1")));
-        Assert.assertTrue(gateway.messages.isEmpty());
+        Assert.assertEquals(1, gateway.messages.size());
+        Assert.assertTrue(gateway.messages.get(0).getJsonArray("bulletins").isEmpty());
+        Assert.assertTrue(report.getBoolean("disabled"));
         Assert.assertEquals(new JsonArray().add("E1"), report.getJsonArray("withoutBulletin"));
-        // Le réglage de l'établissement n'a pas été consulté : l'état est inconnu (null), et non « actif ».
-        Assert.assertTrue(report.containsKey("disabled"));
-        Assert.assertNull(report.getBoolean("disabled"));
     }
 
     @Test

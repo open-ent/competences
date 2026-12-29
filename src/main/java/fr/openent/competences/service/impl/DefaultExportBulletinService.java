@@ -339,7 +339,9 @@ public class DefaultExportBulletinService implements ExportBulletinService{
                     classe.put("models", models);
                 }
 
-                Boolean showBilanPerDomaines = params.getBoolean("showBilanPerDomaines");
+                // Paramètre facultatif : absent du corps (ex. appel direct de l'API), on n'affiche pas le bilan par domaine
+                // au lieu de lever une NullPointerException au déballage du booléen (requête restée sans réponse).
+                Boolean showBilanPerDomaines = params.getBoolean("showBilanPerDomaines", false);
 
                 classe.put("idClasse", idClasse);
                 if(params.containsKey("classeName")){
@@ -475,7 +477,7 @@ public class DefaultExportBulletinService implements ExportBulletinService{
                     .put(SHOW_PROJECTS, params.getBoolean(SHOW_PROJECTS))
                     .put(SHOW_FAMILY, params.getBoolean(SHOW_FAMILY))
                     .put(GET_PROGRAM_ELEMENT, params.getBoolean(GET_PROGRAM_ELEMENT))
-                    .put(SHOW_BILAN_PER_DOMAINE, params.getBoolean(SHOW_BILAN_PER_DOMAINE))
+                    .put(SHOW_BILAN_PER_DOMAINE, params.getBoolean(SHOW_BILAN_PER_DOMAINE, false))
                     .put(IMG_STRUCTURE, params.getString(IMG_STRUCTURE))
                     .put(HAS_IMG_STRUCTURE, params.getBoolean(HAS_IMG_STRUCTURE))
                     .put(IMG_SIGNATURE, params.getString(IMG_SIGNATURE))
@@ -578,7 +580,7 @@ public class DefaultExportBulletinService implements ExportBulletinService{
                     nbOptions++;
                 }
 
-                if(params.getBoolean(SHOW_BILAN_PER_DOMAINE)) {
+                if(params.getBoolean(SHOW_BILAN_PER_DOMAINE, false)) {
                     Promise<JsonObject> getImageGraphPromise = Promise.promise();
                     Promise<JsonObject> getArbreDomainesPromise = Promise.promise();
                     futures.add(getImageGraphPromise.future());
@@ -695,7 +697,7 @@ public class DefaultExportBulletinService implements ExportBulletinService{
         if (params.getBoolean(SHOW_PROJECTS)) {
             ++nbServices;
         }
-        if (params.getBoolean(SHOW_BILAN_PER_DOMAINE)) {
+        if (params.getBoolean(SHOW_BILAN_PER_DOMAINE, false)) {
             nbServices += 2;
         }
         if(params.getValue(GET_DATA_FOR_GRAPH_DOMAINE_METHOD)!= null) {
