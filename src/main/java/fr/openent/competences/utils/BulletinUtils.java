@@ -92,8 +92,28 @@ public class BulletinUtils {
                 SqlResult.validResultHandler(handler));
     }
 
+    /**
+     * Bulletin à servir parmi ceux de la période (du plus récent au plus ancien) : celui adressé à ce responsable, sinon
+     * le bulletin commun. Exemple : archives [p2, commun] -> « p2 » pour p2, « commun » pour p1.
+     *
+     * @param familyOnly vrai pour un responsable : le bulletin adressé à l'autre responsable (il porte son adresse) n'est
+     *                   jamais servi. Faux pour l'élève et les personnels, qui reçoivent alors le plus récent.
+     */
+    static JsonObject pick(JsonArray rows, String idParent, boolean familyOnly) {
+        JsonObject common = null;
+        for (int i = 0; i < rows.size(); i++) {
+            JsonObject row = rows.getJsonObject(i);
+            String recipient = row.getString("id_parent");
+            boolean isCommon = recipient == null || "NULL".equals(recipient);
+            if (!isCommon && recipient.equals(idParent)) return row;
+            if (isCommon && common == null) common = row;
+        }
+        if (common != null && (familyOnly || idParent != null)) return common;
+        return familyOnly || rows.isEmpty() ? null : rows.getJsonObject(0);
+    }
+
     private static void getBulletin(final String idEleve, final String idClasse, final Long idPeriode,
-                                    String idEtablissement, String idParent, String idYear, Storage storage,
+                                    String idEtablissement, String idParent, boolean familyOnly, String idYear, Storage storage,
                                     Handler<Either<String, Buffer>> bufferEither){
         Promise<JsonArray> idFilePromise = Promise.promise();
         getIdFile(idEleve, idClasse, idPeriode, idEtablissement, idYear, event -> {
@@ -107,17 +127,12 @@ public class BulletinUtils {
                 bufferEither.handle(new Either.Left<>(error));
                 return;
             }
-            JsonObject value = result.getJsonObject(0);
-            if(idParent != null) {
-                JsonArray resultFilterParent = new JsonArray();
-                for(Object res : result){
-                    JsonObject resJson = (JsonObject) res;
-                    if(resJson.getString("id_parent") != null && !resJson.getString("id_parent").equals("NULL")
-                            && resJson.getString("id_parent").equals(idParent))
-                        resultFilterParent.add(resJson);
-                }
-                if(resultFilterParent.size() > 0)
-                    value = resultFilterParent.getJsonObject(0);
+            JsonObject value = pick(result, idParent, familyOnly);
+            if (value == null) {
+                // Exemple : parents à deux adresses, seul l'autre responsable a un bulletin -> rien, plutôt que le sien.
+                log.info("[BulletinUtils@getBulletin] aucun bulletin commun ou adressé à ce responsable");
+                bufferEither.handle(new Either.Left<>("no result for this relative"));
+                return;
             }
             storage.readFile(value.getString("id_file"), fileBuffer -> {
                 bufferEither.handle(new Either.Right<>(fileBuffer));
@@ -126,9 +141,9 @@ public class BulletinUtils {
     }
 
     public static void getBulletin(final String idEleve, final String idClasse, final Long idPeriode,
-                                   String idEtablissement, String idParent, String idYear,
+                                   String idEtablissement, String idParent, boolean familyOnly, String idYear,
                                    Storage storage, final HttpServerRequest request) {
-        getBulletin(idEleve, idClasse, idPeriode, idEtablissement, idParent, idYear, storage, bufferEither -> {
+        getBulletin(idEleve, idClasse, idPeriode, idEtablissement, idParent, familyOnly, idYear, storage, bufferEither -> {
             if (bufferEither.isLeft()) {
                 Renders.noContent(request);
             } else {

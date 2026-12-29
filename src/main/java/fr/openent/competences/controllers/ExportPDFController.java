@@ -1077,7 +1077,10 @@ public class ExportPDFController extends ControllerHelper {
                                 utilsService.getYearsAndPeriodes(idEtablissement, true, event -> {
                                     if (event.isRight()) {
                                         String idYear = event.right().getValue().getString("start_date").substring(0, 4);
-                                        BulletinUtils.getBulletin(idEleve, idClasse, idPeriode, idEtablissement, idParent,
+                                        // Le responsable vient de la session : l'« idParent » envoyé par le navigateur est ignoré.
+                                        boolean isRelative = "Relative".equals(user.getType());
+                                        BulletinUtils.getBulletin(idEleve, idClasse, idPeriode, idEtablissement,
+                                                isRelative ? user.getExternalId() : null, isRelative,
                                                 idYear, storage, request);
                                     } else {
                                         log.info("[seeBulletins] : Can't get year " + event.left().getValue());
@@ -1097,7 +1100,7 @@ public class ExportPDFController extends ControllerHelper {
                     utilsService.getYearsAndPeriodes(idEtablissement, true, event -> {
                         if (event.isRight()) {
                             String idYear = event.right().getValue().getString("start_date").substring(0, 4);
-                            BulletinUtils.getBulletin(idEleve, idClasse, idPeriode, idEtablissement, idParent,
+                            BulletinUtils.getBulletin(idEleve, idClasse, idPeriode, idEtablissement, idParent, false,
                                     idYear, storage, request);
                         } else {
                             log.info("[ExportPDFController] :  No bulletin in Storage " + event.left().getValue());
