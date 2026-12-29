@@ -62,7 +62,8 @@ public class DefaultBulletinMailService implements BulletinMailService {
             return Future.all(files).compose(all -> {
                 final JsonArray bulletins = new JsonArray();
                 for (Future<JsonObject> file : files) bulletins.add(file.result());
-                if (bulletins.isEmpty()) return Future.succeededFuture(report(new JsonObject(), withoutBulletin));
+                // Même sans bulletin on interroge le publipostage : lui seul connaît le réglage de l'établissement,
+                // et « disabled: false » doit vouloir dire « envoi activé », pas « réglage non consulté ».
                 return gateway.massmail(message(request, bulletins)).map(result -> report(result, withoutBulletin));
             });
         });
