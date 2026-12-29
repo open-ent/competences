@@ -66,4 +66,18 @@ public interface StructureOptionsService extends CrudService {
      * @param handler response
      */
     void setAverageRounding(String structureId, AverageRounding mode, Handler<Either<String, JsonObject>> handler);
+
+    /**
+     * Les familles peuvent-elles consulter les bulletins des années précédentes ? (non par défaut)
+     * @param structureId structure id
+     */
+    Future<Boolean> isFamilyArchivedBulletins(String structureId);
+
+    /**
+     * Ouvre ou ferme aux familles les bulletins des années précédentes.
+     * @param structureId structure id
+     * @param enabled true pour ouvrir
+     * @param handler response
+     */
+    void setFamilyArchivedBulletins(String structureId, boolean enabled, Handler<Either<String, JsonObject>> handler);
 }

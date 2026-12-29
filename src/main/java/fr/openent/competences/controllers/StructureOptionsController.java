@@ -114,6 +114,42 @@ public class StructureOptionsController extends ControllerHelper {
         }));
     }
 
+    @Get("/structure/:structureId/options/familyArchivedBulletins")
+    @ApiDoc("Consultation par les familles des bulletins des années précédentes : ouverte ou non")
+    @SecuredAction(value = "", type = ActionType.RESOURCE)
+    @ResourceFilter(AccessIfMyStructure.class)
+    public void getFamilyArchivedBulletins(HttpServerRequest request) {
+        structureOptionService.isFamilyArchivedBulletins(request.getParam(Field.STRUCTUREID))
+                .onSuccess(enabled -> Renders.renderJson(request, new JsonObject().put("family_archived_bulletins", enabled)))
+                .onFailure(err -> {
+                    log.error("[getFamilyArchivedBulletins] " + err.getMessage());
+                    renderError(request);
+                });
+    }
+
+    @Post("/structure/options/familyArchivedBulletins")
+    @ApiDoc("Ouvre ou ferme aux familles les bulletins des années précédentes (corps : structureId, family_archived_bulletins)")
+    @SecuredAction(value = "", type = ActionType.RESOURCE)
+    @ResourceFilter(AdministratorPersonnelRight.class)
+    public void setFamilyArchivedBulletins(final HttpServerRequest request) {
+        UserUtils.getUserInfos(eb, request, user -> RequestUtils.bodyToJson(request, body -> {
+            Object structureId = body.getValue(Field.STRUCTUREID);
+            Object enabled = body.getValue("family_archived_bulletins");
+            if (!(structureId instanceof String) || !(enabled instanceof Boolean)) {
+                badRequest(request, "structureId ou family_archived_bulletins invalide");
+                return;
+            }
+            // Même contrôle que l'arrondi : le corps doit désigner l'établissement contrôlé par le filtre.
+            if (user == null || !AdministratorPersonnelRight.isSameStructure(user.isADMC(), user.getStructures(),
+                    WorkflowActionUtils.getParamStructure(request), (String) structureId)) {
+                unauthorized(request, "établissement différent de celui de l'utilisateur");
+                return;
+            }
+            structureOptionService.setFamilyArchivedBulletins((String) structureId, (Boolean) enabled,
+                    defaultResponseHandler(request));
+        }));
+    }
+
     /**
      * Active ou désactive la récupération des absences/retards de presences sur compétences pour une structure donnée
      * @param request

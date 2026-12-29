@@ -312,7 +312,7 @@ public class Competences extends BaseServer {
         addController(new AppreciationController());
         addController(new BFCController(eb, storage));
         addController(new ArchiveBFCController(eb));
-        addController(new ArchiveBulletinController(eb));
+        addController(new ArchiveBulletinController(eb, storage));
         addController(new CompetenceController(eb));
         addController(new CompetenceNoteController(serviceFactory));
         addController(new ModaliteController());

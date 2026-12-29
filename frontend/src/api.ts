@@ -1,4 +1,5 @@
 // Client REST du module Compétences — session ENT, même origine.
+import type { ArchivedBulletin } from './archivedBulletins';
 import { bulletinConflicts } from './bulletins';
 import type { NoteWrite } from './saisie';
 import type { AcquisRaw, AvisSyntheses, DigitalSkill, DigitalSkillsEleve, Evenement } from './conseil';
@@ -736,6 +737,29 @@ export function relevePdfUrl(child: FamilyChild, periode: { id_type: number; typ
   if (periode) url += `&idPeriode=${periode.id_type}&idTypePeriode=${periode.type}&ordrePeriode=${periode.ordre}`;
   return url;
 }
+
+/** Bulletins des années précédentes visibles de la famille ou de l'élève (vide si l'établissement ne les a pas ouverts). */
+export const getArchivedBulletins = async (eleveId: string) =>
+  (await getJson<ArchivedBulletin[]>(`/competences/family/archive-bulletins?idEleve=${encodeURIComponent(eleveId)}`)) ?? [];
+
+export const archivedBulletinUrl = (eleveId: string, id: string): string =>
+  `/competences/family/archive-bulletins/${encodeURIComponent(id)}?idEleve=${encodeURIComponent(eleveId)}`;
+
+/** PDF d'un bulletin d'une année précédente ; `null` s'il n'est plus consultable (404). */
+export async function getArchivedBulletin(eleveId: string, id: string): Promise<Blob | null> {
+  const res = await fetch(archivedBulletinUrl(eleveId, id), { credentials: 'include' });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`${res.status} family/archive-bulletins`);
+  return new Blob([await res.arrayBuffer()], { type: 'application/pdf' });
+}
+
+/** Les familles de l'établissement peuvent-elles consulter les bulletins des années précédentes ? */
+export const getFamilyArchivedBulletinsOption = async (structureId: string): Promise<boolean> =>
+  (await getJson<{ family_archived_bulletins?: boolean }>(`/competences/structure/${structureId}/options/familyArchivedBulletins`))?.family_archived_bulletins === true;
+
+/** Ouvre ou ferme cette consultation (réservé à la direction). */
+export const saveFamilyArchivedBulletinsOption = (structureId: string, enabled: boolean) =>
+  send('POST', `/competences/structure/options/familyArchivedBulletins?structureId=${structureId}`, { structureId, family_archived_bulletins: enabled });
 
 /**
  * Adresse du bulletin de l'année en cours, pour le cadre de la page et pour le lien de téléchargement. Un cadre doit recevoir cette

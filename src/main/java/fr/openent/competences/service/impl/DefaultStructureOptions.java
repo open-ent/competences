@@ -184,4 +184,25 @@ public class DefaultStructureOptions extends SqlCrudService implements Structure
         JsonArray values = new JsonArray().add(structureId).add(mode.name()).add(mode.name());
         Sql.getInstance().prepared(query, values, SqlResult.validUniqueResultHandler(handler));
     }
+
+    @Override
+    public Future<Boolean> isFamilyArchivedBulletins(String structureId) {
+        Promise<Boolean> promise = Promise.promise();
+        String query = "SELECT family_archived_bulletins FROM " + this.resourceTable + " WHERE id_structure = ? ";
+        Sql.getInstance().prepared(query, new JsonArray().add(structureId), Competences.DELIVERY_OPTIONS,
+                validUniqueResultHandler(either -> {
+                    if (either.isLeft()) promise.fail(either.left().getValue());
+                    // Établissement sans ligne d'options : consultation fermée
+                    else promise.complete(Boolean.TRUE.equals(either.right().getValue().getBoolean("family_archived_bulletins")));
+                }));
+        return promise.future();
+    }
+
+    @Override
+    public void setFamilyArchivedBulletins(String structureId, boolean enabled, Handler<Either<String, JsonObject>> handler) {
+        String query = "INSERT INTO " + this.resourceTable + " (id_structure, family_archived_bulletins) VALUES (?, ?) " +
+                "ON CONFLICT (id_structure) DO UPDATE SET family_archived_bulletins = ? ";
+        JsonArray values = new JsonArray().add(structureId).add(enabled).add(enabled);
+        Sql.getInstance().prepared(query, values, SqlResult.validUniqueResultHandler(handler));
+    }
 }

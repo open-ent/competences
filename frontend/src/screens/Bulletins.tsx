@@ -7,6 +7,7 @@ import * as api from '../api';
 import { drawDomaineChart } from '../features/bulletinGraph';
 import { graphRows } from '../graphiques';
 import { AverageRoundingOption } from '../features/AverageRoundingOption';
+import { FamilyArchivedBulletinsOption } from '../features/FamilyArchivedBulletinsOption';
 import { ReportModels } from '../features/ReportModels';
 import { applyModel, BULLETIN_OPTIONS, bulletinBody, bulletinPeriodes, mailChunks, orientationDefaultKey, PrintOptions, summarizeMailReports } from '../bulletins';
 import type { BulletinMailReport, BulletinMailSummary } from '../bulletins';
@@ -349,6 +350,7 @@ export function Bulletins() {
         <h2 className="h6 mb-0">{t('viescolaire.utils.options')}</h2>
         {/* Le serveur refuse tout profil autre que Personnel (AdministratorPersonnelRight) : un enseignant porteur du droit voit le réglage en lecture seule. */}
         <AverageRoundingOption canEdit={!!viewer?.isAdmin && !!viewer?.isPersEducNat} />
+        <FamilyArchivedBulletinsOption canEdit={!!viewer?.isAdmin && !!viewer?.isPersEducNat} />
         <ReportModels
           selectedId={modelId}
           print={print}

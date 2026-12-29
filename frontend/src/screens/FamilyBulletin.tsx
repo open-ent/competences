@@ -1,24 +1,60 @@
 import { Alert, LoadingScreen } from '@open-ent/react';
 import { useQuery } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { ReactNode, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import * as api from '../api';
+import { byYear, schoolYearLabel } from '../archivedBulletins';
 import { currentPeriode, FamilyChild } from '../family';
 import { todayLocal, useChildData, useFamilyOptional } from '../familyContext';
+import { ArchivedBulletinView } from '../features/ArchivedBulletinView';
 import { WithChild } from '../features/FamilyParts';
 import { usePeriodeLabel } from '../features/Filters';
 
 /**
  * Bulletin de l'enfant (`eval_parent_dispbulletin.html`) : le PDF que la direction a généré pour
- * la période, quand la publication des bulletins de cette période est ouverte.
+ * la période, quand la publication des bulletins de cette période est ouverte. Si l'établissement l'a
+ * autorisé, un choix d'année donne accès aux bulletins des années précédentes.
  */
 export function FamilyBulletin() {
-  return <WithChild render={(child, data) => <BulletinView child={child} data={data} />} />;
+  return <WithChild render={(child, data) => <BulletinYears key={child.id} child={child} data={data} />} />;
+}
+
+/** Choix de l'année, affiché seulement si l'enfant a des bulletins consultables d'une année précédente. */
+function BulletinYears({ child, data }: { child: FamilyChild; data: ReturnType<typeof useChildData> }) {
+  const { t } = useTranslation(['competences']);
+  const isParent = useFamilyOptional()?.isParent ?? false;
+  const selectId = useId();
+  const [year, setYear] = useState('');
+  const query = useQuery({ queryKey: ['competences', 'famille', child.id, 'bulletins-archives'], queryFn: () => api.getArchivedBulletins(child.id) });
+  const years = useMemo(() => byYear(query.data ?? []), [query.data]);
+  const past = years.find((y) => y.year === year);
+
+  const yearSelect = query.isError ? (
+    <Alert type="warning">{t('competences.react.archived.bulletins.list.error')}</Alert>
+  ) : years.length > 0 ? (
+    <div data-bulletin-year>
+      <label htmlFor={selectId} className="form-label">
+        {t('competences.react.archived.bulletins.year')}
+      </label>
+      <select id={selectId} className="form-select" value={past ? year : ''} onChange={(e) => setYear(e.target.value)}>
+        <option value="">{t('competences.react.archived.bulletins.current')}</option>
+        {years.map((y) => (
+          <option key={y.year} value={y.year}>
+            {schoolYearLabel(y.year)}
+          </option>
+        ))}
+      </select>
+    </div>
+  ) : null;
+
+  if (!past) return <BulletinView child={child} data={data} yearSelect={yearSelect} />;
+  const title = `${t('evaluations.bulletin')}${isParent ? ` — ${child.firstName}` : ''}`;
+  return <ArchivedBulletinView key={year} child={child} bulletins={past.bulletins} title={title} yearSelect={yearSelect} />;
 }
 
 /** `teacher` : l'enseignant voit le bulletin généré même avant sa publication aux familles. */
-export function BulletinView({ child, data, teacher }: { child: FamilyChild; data: ReturnType<typeof useChildData>; teacher?: boolean }) {
+export function BulletinView({ child, data, teacher, yearSelect }: { child: FamilyChild; data: ReturnType<typeof useChildData>; teacher?: boolean; yearSelect?: ReactNode }) {
   const { t } = useTranslation(['competences', 'viescolaire', 'common']);
   const isParent = useFamilyOptional()?.isParent ?? false;
   const periodeLabel = usePeriodeLabel();
@@ -41,6 +77,7 @@ export function BulletinView({ child, data, teacher }: { child: FamilyChild; dat
         {isParent && ` — ${child.firstName}`}
       </h1>
       <div className="d-flex flex-wrap gap-12 align-items-end">
+        {yearSelect}
         <div>
           <label htmlFor={periodeId} className="form-label">
             {t('viescolaire.utils.periode')}
