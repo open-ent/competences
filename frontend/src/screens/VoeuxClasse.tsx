@@ -127,7 +127,7 @@ function ReplyRow({ wish, onSave }: { wish: Wish; onSave: (reply: Reply | null, 
       <div className="flex-grow-1">
         <strong>{wish.rang}. {wish.libelle}</strong>
         {wish.commentaire && <div className="form-text">{wish.commentaire}</div>}
-        {wish.publie && <span className="badge text-bg-success">{t(`${K}published`)}</span>}
+        {wish.publie && wish.reponse && <span className="badge text-bg-success">{t(`${K}published`)}</span>}
       </div>
       <select className="form-select w-auto" aria-label={`${t(`${K}reply`)} — ${wish.libelle}`} value={reply} onChange={(e) => setReply(e.target.value as Reply | '')}>
         <option value="">{t(`${K}reply.none`)}</option>
