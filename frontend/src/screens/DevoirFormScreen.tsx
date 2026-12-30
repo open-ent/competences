@@ -225,7 +225,8 @@ function FormBody({
     setSaving(true);
     setSaveError(false);
     try {
-      const payload = devoirPayload(form, structureId, classe?.type_groupe ?? 0);
+      const ownerName = teachers.find((e) => e.id === form.owner)?.displayName;
+      const payload = devoirPayload(form, structureId, classe?.type_groupe ?? 0, ownerName);
       let id = devoir?.id;
       if (devoir) {
         await api.updateDevoir(devoir.id, {

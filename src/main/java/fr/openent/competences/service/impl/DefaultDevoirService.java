@@ -442,6 +442,14 @@ public class DefaultDevoirService extends SqlCrudService implements fr.openent.c
             devoir.remove("old_id_groupe");
         }
         if (devoir.containsKey("owner_name")) {
+            // Changement d'enseignant : il doit exister dans notes.users avant la mise à jour du devoir
+            // (ex. : réattribuer à un collègue qui n'a encore aucune évaluation).
+            if (devoir.getString("owner") != null && devoir.getString("owner_name") != null) {
+                statements.add(new JsonObject()
+                        .put("statement", "SELECT " + Competences.COMPETENCES_SCHEMA + ".merge_users(?,?) ")
+                        .put("values", new JsonArray().add(devoir.getString("owner")).add(devoir.getString("owner_name")))
+                        .put("action", "prepared"));
+            }
             devoir.remove("owner_name");
         }
         if (devoir.containsKey("competencesAdd") &&

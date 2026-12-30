@@ -262,10 +262,13 @@ export function destructiveChanges(
 }
 
 /** Corps commun de création et de modification (`Devoir.toJSON`). */
-export function devoirPayload(form: DevoirForm, structureId: string, typeGroupe: number) {
+export function devoirPayload(form: DevoirForm, structureId: string, typeGroupe: number, ownerName?: string) {
   return {
     name: form.name.trim(),
     owner: form.owner,
+    // Nom de l'enseignant choisi par la direction : le serveur l'inscrit dans `notes.users`. Ex. : créer
+    // au nom de « Lambert Sophie », qui n'a jamais eu d'évaluation, est refusé sans ce nom.
+    ...(ownerName ? { owner_name: ownerName } : {}),
     libelle: form.libelle,
     id_groupe: form.id_groupe,
     type_groupe: typeGroupe,

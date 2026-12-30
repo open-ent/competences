@@ -6,6 +6,7 @@ import {
   currentPeriode,
   defaultCoefficient,
   destructiveChanges,
+  devoirPayload,
   DevoirForm,
   filterTree,
   leavesOf,
@@ -223,5 +224,13 @@ describe('modification', () => {
       dropsNotes: false,
       changesClasse: false,
     });
+  });
+});
+
+describe('devoirPayload, enseignant choisi par la direction', () => {
+  it('envoie son nom, et rien quand il est inconnu', () => {
+    const form = { name: 'Calcul', coefficient: '1', diviseur: '20' } as Parameters<typeof devoirPayload>[0];
+    expect(devoirPayload(form, 's', 0, 'Lambert Sophie').owner_name).toBe('Lambert Sophie');
+    expect('owner_name' in devoirPayload(form, 's', 0)).toBe(false);
   });
 });
