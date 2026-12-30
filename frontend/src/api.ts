@@ -40,6 +40,7 @@ import type {
   UiPreference,
   UserDetails,
 } from './types';
+import type { CampaignInput, WishCampaign, WishOption } from './voeux';
 
 /**
  * Lecture JSON défensive. Une session expirée ne répond pas 401 mais **200 avec la page de
@@ -1267,3 +1268,15 @@ export async function getCorrigeEleve(idDevoir: number, idEleve: string): Promis
   if (!type.includes('json')) throw new Error('réponse non JSON (session expirée ?) corrige eleve');
   return (await res.json()) as CorrigeFamille;
 }
+
+// ── Vœux d'orientation (direction) ───────────────────────────────────────────
+
+const wishUrl = (path: string, structureId: string) => `/competences/voeux/${path}?structureId=${encodeURIComponent(structureId)}`;
+
+export const getWishOptions = async (structureId: string) => (await getJson<WishOption[]>(wishUrl('options', structureId))) ?? [];
+export const addWishOption = (structureId: string, libelle: string) => send('POST', wishUrl('options', structureId), { libelle });
+export const setWishOption = (structureId: string, id: number, actif: boolean) => send('PUT', wishUrl(`options/${id}`, structureId), { actif });
+export const getWishCampaigns = async (structureId: string) => (await getJson<WishCampaign[]>(wishUrl('campagnes', structureId))) ?? [];
+export const saveWishCampaign = (structureId: string, campaign: CampaignInput, id?: number) =>
+  send(id === undefined ? 'POST' : 'PUT', wishUrl(id === undefined ? 'campagnes' : `campagnes/${id}`, structureId), campaign);
+export const deleteWishCampaign = (structureId: string, id: number) => send('DELETE', wishUrl(`campagnes/${id}`, structureId));

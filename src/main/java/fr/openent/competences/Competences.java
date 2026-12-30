@@ -334,6 +334,7 @@ public class Competences extends BaseServer {
         addController(new DigitalSkillsController());
         addController(new SuperAdminController());
         addController(new StructureOptionsController(eb));
+        addController(new OrientationWishController());
         addController(new SubTopicController());
         // Devoir Controller
         DevoirController devoirController = new DevoirController(eb, eventStore, storage);

@@ -19,6 +19,7 @@ import { SaisieDevoir } from './screens/SaisieDevoir';
 import { SuiviClasse } from './screens/SuiviClasse';
 import { SuiviEleve } from './screens/SuiviEleve';
 import { TeacherHome } from './screens/TeacherHome';
+import { Voeux } from './screens/Voeux';
 
 /**
  * Les chemins sont ceux de l'IHM AngularJS enseignant, à l'identique (cf. `public/ts/teachers.ts`) :
@@ -49,6 +50,7 @@ export const routes: RouteObject[] = [
       // n'était actif ; ici, chaque écran signale lui-même l'absence d'établissement.
       { path: 'disabled', element: <Navigate to="/" replace /> },
       { path: 'bulletin', element: <Bulletins /> },
+      { path: 'voeux', element: <Voeux /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

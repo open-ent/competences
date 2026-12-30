@@ -51,4 +51,6 @@ export const TEACHER_MENU: Array<{ path: string; label: string; right: WorkflowK
   { path: '/conseil/de/classe', label: 'evaluations.conseil.de.classe', right: 'accessConseil' },
   { path: '/export', label: 'evaluations.exports', right: 'exportLSU' },
   { path: '/bulletin', label: 'evaluations.generate.bulletin', right: 'exportBulletins' },
+  // Réservé à la direction : le serveur refuse les autres profils.
+  { path: '/voeux', label: 'competences.react.voeux.title', right: 'adminChefEtab' },
 ];
