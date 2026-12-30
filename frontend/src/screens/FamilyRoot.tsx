@@ -8,6 +8,7 @@ import { FamilyProvider, useFamily } from '../familyContext';
 import { setLanguage } from '../locale';
 
 const FAMILY_MENU = [
+  { path: '/voeux', label: 'competences.react.voeux.title' },
   { path: '/devoirs/list', label: 'evaluations.test.list' },
   { path: '/releve', label: 'evaluations.releve.title' },
   { path: '/competences/eleve', label: 'evaluations.bilan.competence.title' },

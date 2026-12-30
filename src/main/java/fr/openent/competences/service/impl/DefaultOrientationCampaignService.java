@@ -135,7 +135,9 @@ public class DefaultOrientationCampaignService implements OrientationCampaignSer
 
     @Override
     public Future<Boolean> deleteCampaign(String structureId, long id) {
-        return affected("DELETE FROM " + table("voeux_campagne") + " WHERE id = ? AND id_structure = ? RETURNING id",
+        // Une campagne qui a déjà des saisies est conservée (les vœux sont gardés d'une année à l'autre).
+        return affected("DELETE FROM " + table("voeux_campagne") + " c WHERE c.id = ? AND c.id_structure = ? " +
+                        "AND NOT EXISTS (SELECT 1 FROM " + table("voeux_historique") + " h WHERE h.id_campagne = c.id) RETURNING id",
                 new JsonArray().add(id).add(structureId));
     }
 

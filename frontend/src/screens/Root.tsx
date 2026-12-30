@@ -59,7 +59,7 @@ function TeacherMenu() {
         </li>
         {TEACHER_MENU.filter((entry) => rights[entry.right]).map((entry) => (
           <li key={entry.path}>
-            <NavLink to={entry.path}>{t(entry.label)}</NavLink>
+            <NavLink to={entry.path} end={entry.path === '/voeux'}>{t(entry.label)}</NavLink>
           </li>
         ))}
       </ul>

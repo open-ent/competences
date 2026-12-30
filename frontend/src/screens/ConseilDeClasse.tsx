@@ -8,6 +8,7 @@ import { acquisRow, coefficientConflicts, conseilRights, hasDigitalSkills, isEmp
 import { BilanFinCycle } from '../features/BilanFinCycle';
 import { AvisPanel, DigitalSkillsTab, Graphiques, ProjetsEleve, Synthese, VieScolaire } from '../features/ConseilTabs';
 import { ClasseSelect, usePeriodeLabel } from '../features/Filters';
+import { WishRecall } from '../features/WishRecall';
 import { AppreciationInput } from '../features/SaisieInputs';
 import { formatMoyenne, MAX_APPRECIATION } from '../releve';
 import { isChefEtabOrHeadTeacher, sortClasses, userHasService } from '../rules';
@@ -139,6 +140,7 @@ export function ConseilDeClasse() {
               {index < eleves.length - 1 ? nameOf(eleves[index + 1]) : ''} →
             </Button>
           </div>
+          <WishRecall classeId={classe.id} eleveId={eleve.id} />
           <ConseilEleve key={`${eleve.id}-${periode.id_type}`} classe={classe} periode={periode} periodes={periodes} eleveId={eleve.id} />
         </>
       )}

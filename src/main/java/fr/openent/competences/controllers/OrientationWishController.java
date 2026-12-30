@@ -102,7 +102,7 @@ public class OrientationWishController extends ControllerHelper {
     @SecuredAction(value = "", type = ActionType.RESOURCE)
     @ResourceFilter(AdministratorPersonnelRight.class)
     public void deleteWishCampaign(final HttpServerRequest request) {
-        withId(request, id -> answer(request, "deleteWishCampaign", service.deleteCampaign(structure(request), id), 404));
+        withId(request, id -> answer(request, "deleteWishCampaign", service.deleteCampaign(structure(request), id), 409));
     }
 
     /**

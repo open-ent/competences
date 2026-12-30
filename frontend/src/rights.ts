@@ -53,4 +53,6 @@ export const TEACHER_MENU: Array<{ path: string; label: string; right: WorkflowK
   { path: '/bulletin', label: 'evaluations.generate.bulletin', right: 'exportBulletins' },
   // Réservé à la direction : le serveur refuse les autres profils.
   { path: '/voeux', label: 'competences.react.voeux.title', right: 'adminChefEtab' },
+  // Direction et professeur principal de la classe choisie (le serveur vérifie la classe).
+  { path: '/voeux/classe', label: 'competences.react.voeux.class.title', right: 'accessConseil' },
 ];

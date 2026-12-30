@@ -335,6 +335,7 @@ public class Competences extends BaseServer {
         addController(new SuperAdminController());
         addController(new StructureOptionsController(eb));
         addController(new OrientationWishController());
+        addController(new WishController(vertx, new org.entcore.common.notification.TimelineHelper(vertx, eb, config)));
         addController(new SubTopicController());
         // Devoir Controller
         DevoirController devoirController = new DevoirController(eb, eventStore, storage);

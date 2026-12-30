@@ -30,3 +30,52 @@ export function isValidCampaign(c: CampaignInput): boolean {
 
 /** « 2026 » -> « 2026-2027 ». */
 export const schoolYearLabel = (start: string) => `${start}-${Number(start) + 1}`;
+
+export type Reply = 'FAVORABLE' | 'RESERVE' | 'DEFAVORABLE';
+export const REPLIES: Reply[] = ['FAVORABLE', 'RESERVE', 'DEFAVORABLE'];
+
+export interface Wish {
+  id_option: number;
+  libelle: string;
+  rang: number;
+  commentaire: string | null;
+  /** Absents côté famille tant que la réponse n'est pas publiée. */
+  reponse?: Reply | null;
+  reponse_commentaire?: string | null;
+  publie: boolean;
+}
+
+export interface LastChange {
+  nom_auteur: string;
+  modifie: string;
+}
+
+export interface FamilyCampaign extends Omit<WishCampaign, 'id_classes'> {
+  ouverte: boolean;
+  orientations: WishOption[];
+  voeux: Wish[];
+  derniere_saisie: LastChange | null;
+}
+
+export interface StudentWishes {
+  id: string;
+  name: string;
+  voeux: Wish[];
+  derniere_saisie: LastChange | null;
+}
+
+export interface WishInput {
+  id_option: number;
+  commentaire: string;
+}
+
+export const moveWish = <T>(list: T[], index: number, delta: -1 | 1): T[] => {
+  const to = index + delta;
+  if (to < 0 || to >= list.length) return list;
+  const copy = [...list];
+  [copy[index], copy[to]] = [copy[to], copy[index]];
+  return copy;
+};
+
+/** « 2027-03-15 » -> « 15/03/2027 ». */
+export const frenchDate = (iso: string) => iso.split('-').reverse().join('/');

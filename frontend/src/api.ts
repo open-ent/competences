@@ -40,7 +40,7 @@ import type {
   UiPreference,
   UserDetails,
 } from './types';
-import type { CampaignInput, WishCampaign, WishOption } from './voeux';
+import type { CampaignInput, FamilyCampaign, Reply, StudentWishes, WishCampaign, WishInput, WishOption } from './voeux';
 
 /**
  * Lecture JSON défensive. Une session expirée ne répond pas 401 mais **200 avec la page de
@@ -1280,3 +1280,25 @@ export const getWishCampaigns = async (structureId: string) => (await getJson<Wi
 export const saveWishCampaign = (structureId: string, campaign: CampaignInput, id?: number) =>
   send(id === undefined ? 'POST' : 'PUT', wishUrl(id === undefined ? 'campagnes' : `campagnes/${id}`, structureId), campaign);
 export const deleteWishCampaign = (structureId: string, id: number) => send('DELETE', wishUrl(`campagnes/${id}`, structureId));
+
+export const notifyWishCampaign = (structureId: string, id: number) =>
+  send<{ destinataires: number }>('POST', wishUrl(`campagnes/${id}/prevenir`, structureId));
+
+// ── Vœux d'orientation (famille, classe) ─────────────────────────────────────
+
+export const getFamilyWishes = async (eleveId: string) =>
+  (await getJson<FamilyCampaign[]>(`/competences/voeux/famille?idEleve=${encodeURIComponent(eleveId)}`)) ?? [];
+export const saveFamilyWishes = (eleveId: string, campaignId: number, voeux: WishInput[]) =>
+  send('PUT', `/competences/voeux/famille/${campaignId}?idEleve=${encodeURIComponent(eleveId)}`, { voeux });
+
+const classQuery = (structureId: string, classeId: string) =>
+  `structureId=${encodeURIComponent(structureId)}&idClasse=${encodeURIComponent(classeId)}`;
+export const getClassWishCampaigns = async (structureId: string, classeId: string) =>
+  (await getJson<WishCampaign[]>(`/competences/voeux/classe-campagnes?${classQuery(structureId, classeId)}`)) ?? [];
+export const getClassWishes = async (structureId: string, classeId: string, campaignId: number) =>
+  (await getJson<StudentWishes[]>(`/competences/voeux/classe/${campaignId}?${classQuery(structureId, classeId)}`)) ?? [];
+export const replyToWish = (structureId: string, classeId: string, campaignId: number,
+  body: { idEleve: string; id_option: number; reponse: Reply | null; commentaire: string }) =>
+  send('PUT', `/competences/voeux/classe/${campaignId}/reponse?${classQuery(structureId, classeId)}`, body);
+export const publishWishReplies = (structureId: string, classeId: string, campaignId: number) =>
+  send<{ publies: number }>('POST', `/competences/voeux/classe/${campaignId}/publier?${classQuery(structureId, classeId)}`);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { emptyCampaign, isValidCampaign, schoolYearLabel } from './voeux';
+import { emptyCampaign, frenchDate, isValidCampaign, moveWish, schoolYearLabel } from './voeux';
 
 const ok = { ...emptyCampaign, libelle: 'Vœux de 3ème', id_classes: ['c1'], date_ouverture: '2027-03-01', date_fermeture: '2027-03-15' };
 
@@ -16,4 +16,13 @@ describe('campagne de vœux', () => {
     }
   });
   it('écrit l’année scolaire', () => expect(schoolYearLabel('2026')).toBe('2026-2027'));
+});
+
+describe('liste de vœux', () => {
+  it('monte et descend un vœu sans sortir de la liste', () => {
+    expect(moveWish(['a', 'b', 'c'], 2, -1)).toEqual(['a', 'c', 'b']);
+    expect(moveWish(['a', 'b'], 0, -1)).toEqual(['a', 'b']);
+    expect(moveWish(['a', 'b'], 1, 1)).toEqual(['a', 'b']);
+  });
+  it('écrit la date à la française', () => expect(frenchDate('2027-03-15')).toBe('15/03/2027'));
 });

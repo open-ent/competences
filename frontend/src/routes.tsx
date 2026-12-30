@@ -20,6 +20,8 @@ import { SuiviClasse } from './screens/SuiviClasse';
 import { SuiviEleve } from './screens/SuiviEleve';
 import { TeacherHome } from './screens/TeacherHome';
 import { Voeux } from './screens/Voeux';
+import { VoeuxClasse } from './screens/VoeuxClasse';
+import { FamilyVoeux } from './screens/FamilyVoeux';
 
 /**
  * Les chemins sont ceux de l'IHM AngularJS enseignant, à l'identique (cf. `public/ts/teachers.ts`) :
@@ -51,6 +53,7 @@ export const routes: RouteObject[] = [
       { path: 'disabled', element: <Navigate to="/" replace /> },
       { path: 'bulletin', element: <Bulletins /> },
       { path: 'voeux', element: <Voeux /> },
+      { path: 'voeux/classe', element: <VoeuxClasse /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
@@ -71,6 +74,7 @@ export const familyRoutes: RouteObject[] = [
       { path: 'competences/eleve', element: <FamilyBilan /> },
       { path: 'releve', element: <FamilyReleve /> },
       { path: 'bulletin', element: <FamilyBulletin /> },
+      { path: 'voeux', element: <FamilyVoeux /> },
       // Retiré du menu de l'AngularJS, encore joignable par lien.
       { path: 'bilan/periodique', element: <FamilyBilanPeriodique /> },
       { path: '*', element: <Navigate to="/" replace /> },

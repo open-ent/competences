@@ -99,6 +99,7 @@ function Campaigns({ structureId }: { structureId: string }) {
   const [editing, setEditing] = useState<number | undefined>(undefined);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
 
   const reset = () => {
     setForm(emptyCampaign);
@@ -128,6 +129,16 @@ function Campaigns({ structureId }: { structureId: string }) {
   const remove = (campaign: WishCampaign) => {
     if (window.confirm(t(`${K}delete.confirm`, { name: campaign.libelle }))) void run(() => api.deleteWishCampaign(structureId, campaign.id));
   };
+  const notify = async (campaign: WishCampaign) => {
+    setFailed(false);
+    setNotice('');
+    try {
+      const sent = await api.notifyWishCampaign(structureId, campaign.id);
+      setNotice(t(`${K}notified`, { count: sent?.destinataires ?? 0 }));
+    } catch {
+      setNotice(t(`${K}notify.closed`));
+    }
+  };
   const toggle = (id: string, checked: boolean) =>
     setForm((f) => ({ ...f, id_classes: checked ? [...f.id_classes, id] : f.id_classes.filter((c) => c !== id) }));
   const className = (id: string) => classes.find((c) => c.id === id)?.name ?? id;
@@ -139,6 +150,8 @@ function Campaigns({ structureId }: { structureId: string }) {
       <p className="form-text">{t(`${K}campaigns.hint`)}</p>
       {(query.isError || classesQuery.isError) && <Alert type="danger">{t(`${K}read.error`)}</Alert>}
       {failed && <Alert type="danger">{t(`${K}save.error`)}</Alert>}
+      {notice && <Alert type="info">{notice}</Alert>}
+      <p className="form-text">{t(`${K}notify.hint`)}</p>
       {query.data?.length === 0 && <p>{t(`${K}campaigns.empty`)}</p>}
       <ul className="list-unstyled d-flex flex-column gap-8">
         {(query.data ?? []).map((campaign) => (
@@ -150,6 +163,7 @@ function Campaigns({ structureId }: { structureId: string }) {
             </span>
             <span>{campaign.id_classes.map(className).sort().join(', ')}</span>
             <div className="d-flex gap-8 mt-8">
+              <button type="button" className="btn btn-primary btn-sm" disabled={saving} onClick={() => void notify(campaign)}>{t(`${K}notify`)}</button>
               <button type="button" className="btn btn-outline-primary btn-sm" disabled={saving} onClick={() => edit(campaign)}>{t(`${K}edit`)}</button>
               <button type="button" className="btn btn-outline-danger btn-sm" disabled={saving} onClick={() => remove(campaign)}>{t(`${K}delete`)}</button>
             </div>
