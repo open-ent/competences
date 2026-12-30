@@ -1,18 +1,23 @@
 package fr.openent.competences.security;
 
 import fr.openent.competences.AccessEventBus;
-import fr.openent.competences.Competences;
+import fr.openent.competences.constants.Field;
+import fr.openent.competences.security.utils.FilterUserUtils;
 import fr.openent.competences.security.utils.WorkflowActionUtils;
 import fr.openent.competences.security.utils.WorkflowActions;
 import fr.wseduc.webutils.http.Binding;
 import fr.wseduc.webutils.request.RequestUtils;
 import io.vertx.core.Handler;
-import io.vertx.core.eventbus.EventBus;
 import io.vertx.core.http.HttpServerRequest;
 import io.vertx.core.json.JsonArray;
 import org.entcore.common.http.filter.ResourcesProvider;
 import org.entcore.common.user.UserInfos;
 
+/**
+ * Écriture et suppression de l'avis du conseil de classe et de l'avis d'orientation.
+ * Le droit seul ne suffit pas : l'établissement visé doit être l'un de ceux de la personne, et un élève ou un responsable est
+ * toujours refusé. Exemple : le rôle de lecture des élèves porte ce droit, un élève ne peut pas écrire son propre avis.
+ */
 public class SetAvisConseilFilter implements ResourcesProvider {
     @Override
     public void authorize(HttpServerRequest resourceRequest, Binding binding, UserInfos user, Handler<Boolean> handler) {
@@ -20,30 +25,29 @@ public class SetAvisConseilFilter implements ResourcesProvider {
             handler.handle(true);
             return;
         }
-        boolean hasRight = WorkflowActionUtils.hasRight(user, WorkflowActions.SET_AVIS_CONSEIL.toString());
-        EventBus eventBus = AccessEventBus.getInstance().getEventBus();
-
-        if ("POST".equals(resourceRequest.method().toString())) {
-            RequestUtils.bodyToJson(resourceRequest, params -> {
-                JsonArray idEleves = new JsonArray().add(params.getString("id_eleve"));
-                String idStructure = params.getString("id_structure");
-                WorkflowActionUtils.hasHeadTeacherRight(user, null,null,null, idEleves,
-                        eventBus, idStructure, event -> {
-                            boolean isHeadTeacher = event.isRight() ? event.right().getValue() : false;
-                            handler.handle(isHeadTeacher || hasRight);
-                        });
-            });
-        } else if ("DELETE".equals(resourceRequest.method().toString())) {
-            JsonArray idEleves = new JsonArray().add(resourceRequest.params().get("id_eleve"));
-            String idStructure = resourceRequest.params().get("id_structure");
-            WorkflowActionUtils.hasHeadTeacherRight(user, null,null,null, idEleves,
-                    eventBus, idStructure, event -> {
-                        boolean isHeadTeacher = event.isRight() ? event.right().getValue() : false;
-                        handler.handle(isHeadTeacher || hasRight);
-                    });
-        } else {
+        String method = resourceRequest.method().toString();
+        if (WorkflowActionUtils.isStudentOrRelative(user) || !("POST".equals(method) || "DELETE".equals(method))) {
             resourceRequest.resume();
             handler.handle(false);
+        } else if ("POST".equals(method)) {
+            RequestUtils.bodyToJson(resourceRequest, body ->
+                    authorize(user, body.getString(Field.ID_ELEVE), body.getString(Field.ID_STRUCTURE), handler));
+        } else {
+            authorize(user, resourceRequest.params().get(Field.ID_ELEVE), resourceRequest.params().get(Field.ID_STRUCTURE), handler);
+        }
+    }
+
+    /** Dans l'établissement : droit de saisir les avis, ou professeur principal de l'élève. */
+    static void authorize(UserInfos user, String idEleve, String idStructure, Handler<Boolean> handler) {
+        if (idEleve == null || idStructure == null || user.getStructures() == null
+                || !new FilterUserUtils(user, null).validateStructure(idStructure)) {
+            handler.handle(false);
+        } else if (WorkflowActionUtils.hasRight(user, WorkflowActions.SET_AVIS_CONSEIL.toString())) {
+            handler.handle(true);
+        } else {
+            WorkflowActionUtils.hasHeadTeacherRight(user, null, null, null, new JsonArray().add(idEleve),
+                    AccessEventBus.getInstance().getEventBus(), idStructure,
+                    event -> handler.handle(event.isRight() && Boolean.TRUE.equals(event.right().getValue())));
         }
     }
 }

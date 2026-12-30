@@ -11,6 +11,11 @@ import org.entcore.common.user.UserInfos;
 public class HasExportLSURight implements ResourcesProvider {
     @Override
     public void authorize(HttpServerRequest resourceRequest, Binding binding, UserInfos user, Handler<Boolean> handler) {
-        handler.handle(user.isADMC() || WorkflowActionUtils.hasRight(user, WorkflowActions.EXPORT_LSU.toString()));
+        // Sans établissement dans l'adresse (envois par formulaire), seul le droit est contrôlé ici.
+        final String idStructure = WorkflowActionUtils.getParamStructure(resourceRequest);
+        final boolean isMyStructure = idStructure == null
+                || (user.getStructures() != null && user.getStructures().contains(idStructure));
+        handler.handle(user.isADMC()
+                || (isMyStructure && WorkflowActionUtils.hasRight(user, WorkflowActions.EXPORT_LSU.toString())));
     }
 }

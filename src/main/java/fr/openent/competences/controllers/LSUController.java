@@ -54,6 +54,7 @@ import org.entcore.common.controller.ControllerHelper;
 import org.entcore.common.http.filter.ResourceFilter;
 import org.entcore.common.user.UserInfos;
 import org.entcore.common.user.UserUtils;
+import fr.openent.competences.security.utils.WorkflowActionUtils;
 import org.xml.sax.SAXException;
 
 import javax.xml.XMLConstants;
@@ -221,12 +222,21 @@ public class LSUController extends ControllerHelper {
             @Override
             public void handle(JsonObject entries) {
                 if (entries.containsKey("type")) {
-                    errorsExport = new JsonObject();
-                    if ("1".equals(entries.getString("type"))) {
-                        bilanFinCycleExport(request, entries);
-                    } else {
-                        bilanPeriodiqueExport(request, entries);
-                    }
+                    UserUtils.getUserInfos(eb, request, user -> {
+                        // Résultats de tout un établissement : personnels de cet établissement seulement.
+                        final boolean isMine = user != null && user.getStructures() != null
+                                && user.getStructures().contains(entries.getString("idStructure"));
+                        if (user == null || WorkflowActionUtils.isStudentOrRelative(user) || !(isMine || user.isADMC())) {
+                            forbidden(request);
+                            return;
+                        }
+                        errorsExport = new JsonObject();
+                        if ("1".equals(entries.getString("type"))) {
+                            bilanFinCycleExport(request, entries);
+                        } else {
+                            bilanPeriodiqueExport(request, entries);
+                        }
+                    });
                 } else {
                     badRequest(request, "No valid params");
                 }

@@ -53,6 +53,8 @@ public class WorkflowActionUtils {
 	public static boolean hasRight (UserInfos user, String action) {
 		List<UserInfos.Action> actions = user.getAuthorizedActions();
 		if (actions == null) return false;
+		// Exemple : le droit d'export porté par le rôle de lecture d'un élève ne lui ouvre rien.
+		if (isStudentOrRelative(user) && FamilyAccessUtils.isStaffOnly(action)) return false;
 		for (UserInfos.Action userAction : actions) {
 			if (action.equals(userAction.getDisplayName())) {
 				return true;

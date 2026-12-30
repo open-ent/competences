@@ -34,6 +34,8 @@ import org.entcore.common.controller.ControllerHelper;
 import org.entcore.common.http.filter.ResourceFilter;
 import org.entcore.common.user.UserInfos;
 import org.entcore.common.user.UserUtils;
+import fr.openent.competences.security.utils.FamilyAccessUtils;
+import fr.openent.competences.security.utils.WorkflowActionUtils;
 import io.vertx.core.Handler;
 import io.vertx.core.eventbus.EventBus;
 import io.vertx.core.http.HttpServerRequest;
@@ -216,7 +218,17 @@ public class CompetenceNoteController extends ControllerHelper {
                 isCycle = Boolean.parseBoolean(request.params().get("isCycle"));
             }
 
-            competencesNotesService.getCompetencesNotesEleve(idEleve, idPeriode, idCycle, isCycle, arrayResponseHandler(request));
+            final Long periode = idPeriode;
+            final Long cycle = idCycle;
+            final boolean parCycle = isCycle;
+            UserUtils.getUserInfos(eb, request, user -> {
+                // Un élève ne lit que ses compétences, un responsable que celles de ses enfants.
+                if (!FamilyAccessUtils.canReadStudents(user, request.params())) {
+                    forbidden(request);
+                    return;
+                }
+                competencesNotesService.getCompetencesNotesEleve(idEleve, periode, cycle, parCycle, arrayResponseHandler(request));
+            });
         } else {
             Renders.badRequest(request, "Invalid parameters");
         }
@@ -294,7 +306,15 @@ public class CompetenceNoteController extends ControllerHelper {
                     return;
                 }
             }
-            callGetCompetenceNote(idClasse, idPeriode, typeClasse, idStructure, request);
+            final Long periode = idPeriode;
+            UserUtils.getUserInfos(eb, request, user -> {
+                // Résultats de toute une classe : jamais pour un élève ou un responsable, même si leur rôle porte le droit.
+                if (user == null || WorkflowActionUtils.isStudentOrRelative(user)) {
+                    forbidden(request);
+                    return;
+                }
+                callGetCompetenceNote(idClasse, periode, typeClasse, idStructure, request);
+            });
         } else {
             Renders.badRequest(request, "Invalid parameters");
         }

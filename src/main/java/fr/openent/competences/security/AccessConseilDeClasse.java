@@ -2,6 +2,7 @@ package fr.openent.competences.security;
 
 import fr.openent.competences.constants.Field;
 import fr.openent.competences.security.utils.FilterUserUtils;
+import fr.openent.competences.security.utils.FamilyAccessUtils;
 import fr.openent.competences.security.utils.WorkflowActionUtils;
 import fr.openent.competences.security.utils.WorkflowActions;
 import fr.wseduc.webutils.http.Binding;
@@ -14,6 +15,7 @@ public class AccessConseilDeClasse implements ResourcesProvider {
 
     @Override
     public void authorize(HttpServerRequest request, Binding binding, UserInfos user, Handler<Boolean> handler) {
-        handler.handle(user.isADMC() || WorkflowActionUtils.hasRight(user, WorkflowActions.ACCESS_CONSEIL_DE_CLASSE.toString()));
+        handler.handle(user.isADMC() || (WorkflowActionUtils.hasRight(user, WorkflowActions.ACCESS_CONSEIL_DE_CLASSE.toString()) &&
+                        FamilyAccessUtils.canReadStudents(user, request.params())));
     }
 }
