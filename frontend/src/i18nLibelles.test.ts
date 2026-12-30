@@ -1,22 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import i18next from 'i18next';
+import fr from '../../src/main/resources/i18n/fr.json';
+import en from '../../src/main/resources/i18n/en.json';
 import { INTERPOLATION } from './i18nConfig';
 
 // Les libellés sont rendus avec l'interpolation [[ ]] : une variable écrite {{x}} resterait
 // affichée telle quelle (ex. « {{count}} élèves distincts dans : {{groups}} »).
-const dossier = resolve(__dirname, '../../src/main/resources/i18n');
+const libelles: Record<'fr' | 'en', Record<string, string>> = { fr, en };
 const langues = ['fr', 'en'] as const;
-
-function charger(lng: string): Record<string, string> {
-  return JSON.parse(readFileSync(resolve(dossier, `${lng}.json`), 'utf8'));
-}
 
 describe('libellés React de competences', () => {
   for (const lng of langues) {
     it(`${lng} : aucune clé react n'utilise l'interpolation {{ }}`, () => {
-      const fautives = Object.entries(charger(lng))
+      const fautives = Object.entries(libelles[lng])
         .filter(([k, v]) => k.startsWith('competences.react.') && /\{\{.*?\}\}/.test(v))
         .map(([k]) => k);
       expect(fautives).toEqual([]);
@@ -27,7 +23,7 @@ describe('libellés React de competences', () => {
       await i18n.init({
         lng, fallbackLng: lng, keySeparator: false, nsSeparator: false,
         interpolation: { ...INTERPOLATION },
-        resources: { [lng]: { translation: charger(lng) } },
+        resources: { [lng]: { translation: libelles[lng] } },
       });
       const lu = i18n.t('competences.react.releve.multi.readonly', { count: 42, groups: '6A, 6B' });
       expect(lu).toContain('42');
