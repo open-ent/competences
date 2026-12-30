@@ -2,6 +2,7 @@ package fr.openent.competences.security;
 
 import fr.openent.competences.constants.Field;
 import fr.openent.competences.security.utils.FilterUserUtils;
+import fr.openent.competences.security.utils.FamilyAccessUtils;
 import fr.openent.competences.security.utils.WorkflowActionUtils;
 import fr.openent.competences.security.utils.WorkflowActions;
 import fr.wseduc.webutils.http.Binding;
@@ -16,7 +17,8 @@ public class AccessConseilDeClasseStructureId implements ResourcesProvider {
         String idStructure = WorkflowActionUtils.getParamStructure(request);
         handler.handle(
                 user.isADMC() || (idStructure != null && new FilterUserUtils(user, null).validateStructure(idStructure) &&
-                        WorkflowActionUtils.hasRight(user, WorkflowActions.ACCESS_CONSEIL_DE_CLASSE.toString()))
+                        WorkflowActionUtils.hasRight(user, WorkflowActions.ACCESS_CONSEIL_DE_CLASSE.toString()) &&
+                        FamilyAccessUtils.canReadStudents(user, request.params()))
         );
     }
 }

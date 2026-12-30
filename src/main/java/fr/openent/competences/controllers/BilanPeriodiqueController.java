@@ -29,6 +29,7 @@ import org.entcore.common.http.filter.ResourceFilter;
 import org.entcore.common.http.response.DefaultResponseHandler;
 import org.entcore.common.user.UserInfos;
 import org.entcore.common.user.UserUtils;
+import fr.openent.competences.security.utils.FamilyAccessUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -65,6 +66,11 @@ public class BilanPeriodiqueController extends ControllerHelper{
     @SecuredAction(value="access.conseil.de.classe", type=ActionType.WORKFLOW)
     public void getSuiviDesAcquisEleve(final HttpServerRequest request){
         UserUtils.getUserInfos(eb, request, userInfos -> {
+            // Le droit est aussi celui des familles : un élève ne lit que son bilan, un responsable que celui de ses enfants.
+            if (!FamilyAccessUtils.canReadStudents(userInfos, request.params())) {
+                forbidden(request);
+                return;
+            }
             final String idEtablissement = request.params().get("idEtablissement");
             final String idPeriodeString = request.params().get("idPeriode");
             final Long idPeriode = (idPeriodeString != null) ? Long.parseLong(idPeriodeString) : null;
@@ -241,6 +247,7 @@ public class BilanPeriodiqueController extends ControllerHelper{
      */
     @Post("/syntheseBilanPeriodique")
     @ApiDoc("Créer ou mettre à jour une synthèse du bilan périodique d'un élève pour une période donnée")
+    @SecuredAction(value = "", type = ActionType.RESOURCE) // sans cette annotation, CreateSyntheseBilanPeriodiqueFilter n'est pas appliqué
     @ResourceFilter(CreateSyntheseBilanPeriodiqueFilter.class)
     public void createOrUpdateSyntheseBilanPeriodique(final HttpServerRequest request) {
         UserUtils.getUserInfos(eb, request, new Handler<UserInfos>() {

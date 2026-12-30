@@ -36,6 +36,7 @@ import org.entcore.common.http.filter.ResourceFilter;
 import org.entcore.common.storage.Storage;
 import org.entcore.common.user.UserInfos;
 import org.entcore.common.user.UserUtils;
+import fr.openent.competences.security.utils.WorkflowActionUtils;
 import io.vertx.core.Handler;
 import io.vertx.core.http.HttpServerRequest;
 import io.vertx.core.json.JsonArray;
@@ -252,7 +253,14 @@ public class UtilsController extends ControllerHelper {
                 if(value < 0)
                     value = 0L;
 
-                utilsService.insertEvenement(idEleve, colonne, idPeriode, value, arrayResponseHandler(request));
+                final Long total = value;
+                UserUtils.getUserInfos(eb, request, user -> {
+                    if (user == null || WorkflowActionUtils.isStudentOrRelative(user)) {
+                        forbidden(request);
+                        return;
+                    }
+                    utilsService.insertEvenement(idEleve, colonne, idPeriode, total, arrayResponseHandler(request));
+                });
             }
         });
     }

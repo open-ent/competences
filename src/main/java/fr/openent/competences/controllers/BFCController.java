@@ -40,6 +40,7 @@ import org.entcore.common.http.filter.SuperAdminFilter;
 import org.entcore.common.storage.Storage;
 import org.entcore.common.user.UserInfos;
 import org.entcore.common.user.UserUtils;
+import fr.openent.competences.security.utils.WorkflowActionUtils;
 
 import java.util.List;
 
@@ -481,7 +482,7 @@ public class BFCController extends ControllerHelper {
                     final String structureId = request.params().get("structureId");
                     final Integer visible = Integer.valueOf(request.params().get("visible"));
                     final Integer idVisibility = Integer.valueOf(request.params().get("idVisibility"));
-                    if(user.getStructures().contains(structureId)) {
+                    if(user.getStructures().contains(structureId) && !WorkflowActionUtils.isStudentOrRelative(user)) {
                         Handler<Either<String, JsonArray>> handler = arrayResponseHandler(request);
                         bfcService.setVisibility(structureId, idVisibility,user, visible, handler);
                     }

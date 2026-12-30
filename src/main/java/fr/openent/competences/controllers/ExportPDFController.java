@@ -1141,6 +1141,12 @@ public class ExportPDFController extends ControllerHelper {
                 unauthorized(request);
                 return;
             }
+            // Moyennes de toute une classe : personnels de l'établissement demandé, jamais un élève ou un responsable.
+            if (!eventUser.isADMC() && (WorkflowActionUtils.isStudentOrRelative(eventUser) || eventUser.getStructures() == null
+                    || !eventUser.getStructures().contains(request.params().get(Field.IDETABLISSEMENT)))) {
+                forbidden(request);
+                return;
+            }
             String idClasse = request.params().get(Field.IDCLASSE);
             String idEtablissement = request.params().get(Field.IDETABLISSEMENT);
             String name = request.params().get(Field.NAME);
