@@ -75,12 +75,29 @@
     @media (max-width: 600px) {
         .competences-ui-switch { flex-direction: column; align-items: stretch; gap: 12px; }
     }
+    /* Lien vers les vœux d'orientation : cet écran n'a pas de page de vœux, elle est sur la nouvelle IHM. */
+    .competences-voeux-link {
+        display: inline-block;
+        margin: 0 0 12px;
+        padding: 10px 16px;
+        border-radius: 6px;
+        background: #243242;
+        color: #fff !important;
+        font-weight: 600;
+    }
+    .competences-voeux-link[hidden] { display: none; }
     </style>
 </head>
 
 <body ng-controller="EvaluationsController" class="evaluations vsco--global">
 <portal class="eval_parent">
     <c-fil-ariane></c-fil-ariane>
+    <!-- Affiché par voeux-link.js seulement si une campagne de vœux concerne l'élève ou l'un des enfants.
+         `ui=react` ne change pas la préférence de l'usager : la visite suivante reste sur cet écran. -->
+    <div class="cell twelve twelve-mobile">
+        <a id="competences-voeux-link" class="competences-voeux-link" target="_self"
+           href="/competences?ui=react#/voeux" hidden>{{#i18n}}competences.react.voeux.title{{/i18n}}</a>
+    </div>
     <container class="twelve cell twelve-mobile" template="header"></container>
     <container class="two cell" template="menu"></container>
     <container class="cell twelve-mobile"
@@ -113,6 +130,7 @@
     </div>
 </div>
 <script type="text/javascript" src="/competences/public/ui-switch.js?v=@@VERSION"></script>
+<script type="text/javascript" src="/competences/public/voeux-link.js?v=@@VERSION"></script>
 	<!-- Bascule permanente ancienne / nouvelle interface (ui-fab.js générique, identique dans chaque module à double interface). -->
 	<script type="text/javascript" src="/competences/public/ui-fab.js?v=@@VERSION"></script>
 </body>
