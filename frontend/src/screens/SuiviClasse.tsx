@@ -31,6 +31,9 @@ export function SuiviClasse() {
   const { structures, rightsLoaded, isLoading: structuresLoading } = useStructure();
   const data = useStructureData();
   const viewer = useViewer();
+  // Même règle que le serveur pour la direction : un compte « personnel » qui a le droit d'administration. Ce droit
+  // seul ne suffit pas : des enseignants et même des élèves le portent.
+  const isDirection = !!viewer?.isAdmin && viewer.isPersEducNat;
   const periodeLabel = usePeriodeLabel();
   const periodeId = useId();
   const [exporting, setExporting] = useState(false);
@@ -122,7 +125,7 @@ export function SuiviClasse() {
           </div>
           <div className="d-flex flex-wrap gap-8 align-items-center justify-content-between">
             <div className="d-flex gap-8" role="tablist" aria-label={t('evaluations.suivi.classe.title')}>
-              {CLASSE_TABS.filter((x) => (x.id !== 'appreciations' || periode !== null) && (x.id !== 'brevet' || (classe.type_groupe === 0 && !!viewer?.isAdmin))).map((x) => (
+              {CLASSE_TABS.filter((x) => (x.id !== 'appreciations' || periode !== null) && (x.id !== 'brevet' || (classe.type_groupe === 0 && isDirection))).map((x) => (
                 <button
                   key={x.id}
                   type="button"
@@ -151,7 +154,7 @@ export function SuiviClasse() {
           {activeTab === 'suivi' && <ClasseView key={`${classe.id}-${periodeKey}`} classe={classe} periode={periode} />}
           {activeTab === 'positionnement' && <PositionnementTab key={`${classe.id}-${periodeKey}`} classe={classe} periode={periode} />}
           {activeTab === 'moyennes' && <MoyennesTab key={`${classe.id}-${periodeKey}`} classe={classe} periode={periode} />}
-          {activeTab === 'brevet' && viewer?.isAdmin && <BrevetTab key={classe.id} classe={classe} />}
+          {activeTab === 'brevet' && isDirection && <BrevetTab key={classe.id} classe={classe} />}
           {activeTab === 'appreciations' && <AppreciationsTab key={`${classe.id}-${periodeKey}`} classe={classe} periode={periode} />}
         </>
       )}
