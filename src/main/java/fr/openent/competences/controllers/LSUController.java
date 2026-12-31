@@ -996,16 +996,28 @@ public class LSUController extends ControllerHelper {
         setError(errorsExport, eleveError, messageError, null);
     }
 
-    /** Ex. : « Léa Bernard (4ème-1) : identifiant « base élèves » absent » ; l'élève peut ensuite être écarté. */
-    private void signalerSansIdentifiant(String idEleve, JsonObject student, String nomClasse){
-        JsonObject eleveError = new JsonObject()
+    /**
+     * Ex. : « Léa Bernard (4ème-1) : identifiant « base élèves » absent ; aucun responsable rattaché ».
+     * Renvoie true si l'élève a été signalé : il n'est pas exporté, et peut ensuite être écarté.
+     */
+    private boolean reportIncompleteStudent(String idEleve, JsonObject student, String className, boolean guardianExpected){
+        JsonArray messages = new JsonArray();
+        if (!UtilsLsu.hasPupilDatabaseId(student.getString("attachmentId"))) {
+            messages.add(getLibelle("evaluation.lsu.error.eleve.no.attachment"));
+        }
+        if (guardianExpected && student.getString("lastNameRelative") == null) {
+            messages.add(getLibelle("evaluation.lsu.error.eleve.no.relative"));
+        }
+        if (messages.isEmpty()) return false;
+        errorsExport.put(idEleve, new JsonObject()
                 .put("idEleve", idEleve)
                 .put("firstName", student.getString("firstName"))
                 .put("lastName", student.getString("lastName"))
                 .put("idClass", student.getString("idClass"))
                 .put("idClasse", student.getString("idClass"))
-                .put("nameClass", nomClasse);
-        setError(errorsExport, eleveError, getLibelle("evaluation.lsu.error.eleve.no.attachment"), null);
+                .put("nameClass", className)
+                .put("errorsMessages", messages));
+        return true;
     }
 
     private Eleve setBaliseEleve(Donnees.Eleves eleves,
@@ -1024,8 +1036,9 @@ public class LSUController extends ControllerHelper {
             if (student.getString("externalIdClass") != null) {
                 externalIdClass = student.getString("externalIdClass").split("\\$");
                 className = externalIdClass[(externalIdClass.length - 1)];
-                if (!UtilsLsu.aUnIdentifiantBaseEleves(student.getString("attachmentId"))) {
-                    signalerSansIdentifiant(idEleve, student, className);
+                // Un élève supprimé n'a plus de responsable dans la réponse : ce n'est pas une anomalie.
+                if (reportIncompleteStudent(idEleve, student, className,
+                        idClassePostgres == null && student.getValue("deleteDate") == null)) {
                     return null;
                 }
                 try {
@@ -1196,8 +1209,7 @@ public class LSUController extends ControllerHelper {
                         if (o.getString("externalIdClass") != null) {
                             externalIdClass = o.getString("externalIdClass").split("\\$");
                             className = externalIdClass[(externalIdClass.length - 1)];
-                            if (!UtilsLsu.aUnIdentifiantBaseEleves(o.getString("attachmentId"))) {
-                                signalerSansIdentifiant(idEleve, o, className);
+                            if (reportIncompleteStudent(idEleve, o, className, true)) {
                                 continue;
                             }
                             try {

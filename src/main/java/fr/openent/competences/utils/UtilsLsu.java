@@ -7,7 +7,7 @@ public final class UtilsLsu {
      * L'export LSU exige l'identifiant « base élèves » (attachmentId de l'annuaire), un nombre.
      * Ex. : "1234567" convient ; absent, vide ou "abc" non.
      */
-    public static boolean aUnIdentifiantBaseEleves(String attachmentId) {
+    public static boolean hasPupilDatabaseId(String attachmentId) {
         return attachmentId != null && attachmentId.matches("\\d+");
     }
 }

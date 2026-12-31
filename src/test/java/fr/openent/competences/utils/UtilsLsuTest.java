@@ -9,15 +9,15 @@ import static org.junit.Assert.assertTrue;
 public class UtilsLsuTest {
 
     @Test
-    public void un_nombre_convient() {
-        assertTrue(UtilsLsu.aUnIdentifiantBaseEleves("1234567"));
+    public void number_is_accepted() {
+        assertTrue(UtilsLsu.hasPupilDatabaseId("1234567"));
     }
 
     @Test
-    public void absent_vide_ou_texte_ne_convient_pas() {
-        assertFalse(UtilsLsu.aUnIdentifiantBaseEleves(null));
-        assertFalse(UtilsLsu.aUnIdentifiantBaseEleves(""));
-        assertFalse(UtilsLsu.aUnIdentifiantBaseEleves("abc"));
-        assertFalse(UtilsLsu.aUnIdentifiantBaseEleves("-12"));
+    public void missing_blank_or_text_is_rejected() {
+        assertFalse(UtilsLsu.hasPupilDatabaseId(null));
+        assertFalse(UtilsLsu.hasPupilDatabaseId(""));
+        assertFalse(UtilsLsu.hasPupilDatabaseId("abc"));
+        assertFalse(UtilsLsu.hasPupilDatabaseId("-12"));
     }
 }

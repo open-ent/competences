@@ -220,6 +220,7 @@
   "evaluation.lsu.confirm.save.sts.file": "The file has been saved successfully.",
   "evaluation.lsu.error.eleve.in.several.classes": "The student is or has been in the requested classes: perform the export for each class separately",
   "evaluation.lsu.error.eleve.no.attachment": "Missing pupil database identifier: fix it in the directory (official import), or leave the pupil out of the export",
+  "evaluation.lsu.error.eleve.no.relative": "No guardian linked: fix it in the directory, or leave the pupil out of the export",
   "evaluation.lsu.error.getEleves.no.student": "Sorry, all students in the selected classes are absent or excluded from the selected period(s).",
   "evaluation.lsu.error.no.appreciation": "Missing assessment in achievement tracking for the ",
   "evaluation.lsu.error.no.common.domain": "No common core domain",
