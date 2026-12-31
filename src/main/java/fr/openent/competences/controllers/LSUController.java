@@ -17,6 +17,7 @@
 
 package fr.openent.competences.controllers;
 
+import fr.openent.competences.utils.UtilsLsu;
 import fr.openent.competences.Competences;
 import fr.openent.competences.Utils;
 import fr.openent.competences.bean.lsun.ElementProgramme;
@@ -678,7 +679,12 @@ public class LSUController extends ControllerHelper {
                         }
                     });
                 } else {
-                    badRequest(request, "getEleves : "+ event);
+                    if (errorsExport.isEmpty()) {
+                        badRequest(request, "getEleves : "+ event);
+                    } else {
+                        // Ex. : toute la classe sans identifiant : on nomme les élèves au lieu de « aucun élève ».
+                        renderJson(request, errorsExport.put("error", "getEleves : " + event), 400);
+                    }
                     log.error("getXML : getBaliseEleves " + event);
                 }
             };
@@ -990,6 +996,18 @@ public class LSUController extends ControllerHelper {
         setError(errorsExport, eleveError, messageError, null);
     }
 
+    /** Ex. : « Léa Bernard (4ème-1) : identifiant « base élèves » absent » ; l'élève peut ensuite être écarté. */
+    private void signalerSansIdentifiant(String idEleve, JsonObject student, String nomClasse){
+        JsonObject eleveError = new JsonObject()
+                .put("idEleve", idEleve)
+                .put("firstName", student.getString("firstName"))
+                .put("lastName", student.getString("lastName"))
+                .put("idClass", student.getString("idClass"))
+                .put("idClasse", student.getString("idClass"))
+                .put("nameClass", nomClasse);
+        setError(errorsExport, eleveError, getLibelle("evaluation.lsu.error.eleve.no.attachment"), null);
+    }
+
     private Eleve setBaliseEleve(Donnees.Eleves eleves,
                                  Map<String,String> mapIdClassCodeDivision,
                                  String idClassePostgres,
@@ -1006,6 +1024,10 @@ public class LSUController extends ControllerHelper {
             if (student.getString("externalIdClass") != null) {
                 externalIdClass = student.getString("externalIdClass").split("\\$");
                 className = externalIdClass[(externalIdClass.length - 1)];
+                if (!UtilsLsu.aUnIdentifiantBaseEleves(student.getString("attachmentId"))) {
+                    signalerSansIdentifiant(idEleve, student, className);
+                    return null;
+                }
                 try {
                     if(idClassePostgres != null){//cas élève supprimé => deleteDate vient de Postgré
                         eleve = objectFactory.createEleve(student.getString("externalId"),
@@ -1174,6 +1196,10 @@ public class LSUController extends ControllerHelper {
                         if (o.getString("externalIdClass") != null) {
                             externalIdClass = o.getString("externalIdClass").split("\\$");
                             className = externalIdClass[(externalIdClass.length - 1)];
+                            if (!UtilsLsu.aUnIdentifiantBaseEleves(o.getString("attachmentId"))) {
+                                signalerSansIdentifiant(idEleve, o, className);
+                                continue;
+                            }
                             try {
                                 eleve = objectFactory.createEleve(o.getString("externalId"), o.getString("attachmentId"), o.getString("firstName"),
                                         o.getString("lastName"), className, o.getString("idNeo4j"), o.getString("idClass"), o.getString("level"));
