@@ -46,12 +46,6 @@ export function BilanFinCycle({ classe, eleveId }: { classe: Classe; eleveId: st
   });
   const averageQuery = useQuery({ queryKey: ['competences', structureId, 'skill-average'], queryFn: () => api.getSkillAverageOption(structureId) });
   const moyenneVisibleQuery = useQuery({ queryKey: ['competences', structureId, 'bfc-visibility', 1], queryFn: () => api.getBfcVisibility(structureId, 1) });
-  const baremeVisibleQuery = useQuery({ queryKey: ['competences', structureId, 'bfc-visibility', 2], queryFn: () => api.getBfcVisibility(structureId, 2) });
-  const baremeQuery = useQuery({
-    queryKey: k('bareme'),
-    queryFn: () => api.getBaremeBrevet(structureId, classe.id, eleveId, idCycle!),
-    enabled: enabled && idCycle === 1,
-  });
   const syntheseQuery = useQuery({ queryKey: k('synthese'), queryFn: () => api.getBfcSynthese(eleveId, idCycle!), enabled });
   const levelsQuery = useQuery({ queryKey: ['competences', structureId, 'maitrise'], queryFn: () => api.getMaitriseLevels(structureId) });
 
@@ -70,7 +64,6 @@ export function BilanFinCycle({ classe, eleveId }: { classe: Classe; eleveId: st
     fixes: fixesQuery.data ?? [],
   });
   const showMoyenne = isVisible(moyenneVisibleQuery.data, chef);
-  const showBareme = idCycle === 1 && isVisible(baremeVisibleQuery.data, chef) && !!baremeQuery.data;
   // Couleur d'un niveau : celle de l'échelle de maîtrise de l'établissement pour ce cycle.
   const levels = levelsForCycle(levelsQuery.data ?? [], idCycle);
   const colorOf = (ordre: number) => levels.find((l) => l.ordre === ordre)?.couleur;
@@ -101,7 +94,7 @@ export function BilanFinCycle({ classe, eleveId }: { classe: Classe; eleveId: st
               owner: viewer.userId,
               valeur: action.valeur,
             }),
-      [k('valeurs'), k('bareme')],
+      [k('valeurs')],
     );
   };
 
@@ -197,13 +190,7 @@ export function BilanFinCycle({ classe, eleveId }: { classe: Classe; eleveId: st
         </table>
       </div>
 
-      {showBareme && (
-        <p className="text-end fw-bold mb-0">
-          {t('evaluation.bfc.controle.continu')} {baremeQuery.data!.controlesContinus_brevet} / {baremeQuery.data!.totalMaxBaremeBrevet}
-        </p>
-      )}
-
-      {idCycle === 1 && <EnseignementComplement eleveId={eleveId} idCycle={idCycle} showBareme={isVisible(baremeVisibleQuery.data, chef)} />}
+      {idCycle === 1 && <EnseignementComplement eleveId={eleveId} idCycle={idCycle} />}
 
       <div>
         <h4 className="h6">{t('evaluations.bilan.fin.cycle.tilte.synthese')}</h4>

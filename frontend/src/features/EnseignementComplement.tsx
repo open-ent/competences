@@ -12,7 +12,7 @@ import { useStructure } from '../structure';
  * l'enseignement et son niveau, et pour une langue et culture régionale, la langue et son niveau ;
  * les points du brevet que le niveau apporte, si l'établissement affiche le barème.
  */
-export function EnseignementComplement({ eleveId, idCycle, showBareme }: { eleveId: string; idCycle: number; showBareme: boolean }) {
+export function EnseignementComplement({ eleveId, idCycle }: { eleveId: string; idCycle: number }) {
   const { t } = useTranslation(['competences', 'viescolaire', 'common']);
   const queryClient = useQueryClient();
   const { structureId, rights } = useStructure();
@@ -147,7 +147,6 @@ export function EnseignementComplement({ eleveId, idCycle, showBareme }: { eleve
           </>
         )}
       </div>
-      {showBareme && niveau && niveau.niveau !== 0 && <p className="text-end small fw-bold mb-0">+ {niveau.bareme_brevet}</p>}
     </section>
   );
 }

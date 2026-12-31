@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 
 import * as api from '../api';
 import type { DomaineSuivi } from '../api';
+import { BrevetTab } from '../features/BrevetTab';
 import { AppreciationsTab, MoyennesTab, PositionnementTab } from '../features/ClasseTabs';
 import { ExportSuivi } from '../features/ExportSuivi';
 import { ClasseSelect, usePeriodeLabel } from '../features/Filters';
@@ -121,7 +122,7 @@ export function SuiviClasse() {
           </div>
           <div className="d-flex flex-wrap gap-8 align-items-center justify-content-between">
             <div className="d-flex gap-8" role="tablist" aria-label={t('evaluations.suivi.classe.title')}>
-              {CLASSE_TABS.filter((x) => x.id !== 'appreciations' || periode !== null).map((x) => (
+              {CLASSE_TABS.filter((x) => (x.id !== 'appreciations' || periode !== null) && (x.id !== 'brevet' || classe.type_groupe === 0)).map((x) => (
                 <button
                   key={x.id}
                   type="button"
@@ -150,6 +151,7 @@ export function SuiviClasse() {
           {activeTab === 'suivi' && <ClasseView key={`${classe.id}-${periodeKey}`} classe={classe} periode={periode} />}
           {activeTab === 'positionnement' && <PositionnementTab key={`${classe.id}-${periodeKey}`} classe={classe} periode={periode} />}
           {activeTab === 'moyennes' && <MoyennesTab key={`${classe.id}-${periodeKey}`} classe={classe} periode={periode} />}
+          {activeTab === 'brevet' && <BrevetTab key={classe.id} classe={classe} />}
           {activeTab === 'appreciations' && <AppreciationsTab key={`${classe.id}-${periodeKey}`} classe={classe} periode={periode} />}
         </>
       )}
@@ -157,12 +159,13 @@ export function SuiviClasse() {
   );
 }
 
-type ClasseTab = 'suivi' | 'positionnement' | 'moyennes' | 'appreciations';
+type ClasseTab = 'suivi' | 'positionnement' | 'moyennes' | 'appreciations' | 'brevet';
 const CLASSE_TABS: Array<{ id: ClasseTab; label: string }> = [
   { id: 'suivi', label: 'evaluation.class.evaluation.header.followItems' },
   { id: 'positionnement', label: 'evaluation.class.evaluation.header.positioning' },
   { id: 'moyennes', label: 'evaluation.class.evaluation.header.average' },
   { id: 'appreciations', label: 'evaluation.class.evaluation.header.teacherAppraisals' },
+  { id: 'brevet', label: 'competences.react.brevet.tab' },
 ];
 
 function ClasseView({
